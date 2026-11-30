@@ -152,22 +152,19 @@ describe('platform_detail.js', () => {
         test('creates accordion item for first version (expanded)', () => {
             const item = createVersionAccordionItem({ name: 'Original' }, 0);
             expect(item.className).toContain('accordion-item');
-            const button = item.querySelector('button');
-            expect(button.getAttribute('aria-expanded')).toBe('true');
-            expect(button.textContent).toContain('Original');
+            expect(item.open).toBe(true);
+            expect(item.querySelector('summary').textContent).toContain('Original');
         });
 
         test('creates collapsed accordion item for subsequent versions', () => {
             const item = createVersionAccordionItem({ name: 'Slim' }, 1);
-            const button = item.querySelector('button');
-            expect(button.className).toContain('collapsed');
-            expect(button.getAttribute('aria-expanded')).toBe('false');
+            expect(item.open).toBe(false);
+            expect(item.querySelector('summary').textContent).toContain('Slim');
         });
 
         test('uses fallback name when version has no name', () => {
             const item = createVersionAccordionItem({}, 0);
-            const button = item.querySelector('button');
-            expect(button.textContent).toContain('Version 1');
+            expect(item.querySelector('summary').textContent).toContain('Version 1');
         });
 
         test('adds logo img when version has platform_logo url', () => {
@@ -175,7 +172,7 @@ describe('platform_detail.js', () => {
                 name: 'Pro',
                 platform_logo: { url: '//images.igdb.com/igdb/image/upload/t_thumb/logo.jpg' },
             }, 0);
-            expect(item.querySelector('button img')).not.toBeNull();
+            expect(item.querySelector('summary img')).not.toBeNull();
         });
     });
 
