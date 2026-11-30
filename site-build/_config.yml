@@ -1,0 +1,34 @@
+---
+title: GameDB
+url: https://app.lizardbyte.dev
+baseurl: /GameDB
+theme: jekyll-theme-jackal
+permalink: /:year-:month-:day-:title/
+
+
+jackal:
+  copyright: LizardByte
+  product:
+    logo: https://raw.githubusercontent.com/LizardByte/.github/master/branding/logos/logo.svg
+    container: wide
+    brand_styles: /assets/css/jackal-site.css
+  nav:
+    - label: LizardByte
+      url: https://app.lizardbyte.dev/
+    - label: Blog
+      url: https://app.lizardbyte.dev/blog/
+    - label: Support
+      url: https://app.lizardbyte.dev/support/
+    - label: GitHub
+      url: https://github.com/LizardByte/GameDB
+  footer:
+    - label: Explore projects
+      url: https://app.lizardbyte.dev/
+    - label: Get support
+      url: https://app.lizardbyte.dev/support/
+    - label: Privacy
+      url: https://app.lizardbyte.dev/privacy/
+    - label: Terms
+      url: https://app.lizardbyte.dev/terms/
+    - label: Licenses
+      url: https://app.lizardbyte.dev/licenses/
