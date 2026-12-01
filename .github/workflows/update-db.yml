@@ -72,22 +72,6 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  call-jekyll-build:
-    if: github.event_name == 'pull_request'
-    needs: update
-    permissions:
-      contents: read
-    uses: LizardByte/LizardByte.github.io/.github/workflows/jekyll-build.yml@master
-    secrets:
-      GH_BOT_EMAIL: ${{ secrets.GH_BOT_EMAIL }}
-      GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
-    with:
-      gh_bot_name: ${{ vars.GH_BOT_NAME }}
-      site_artifact: 'update'
-      extract_archive: 'build.zip'
-      target_branch: 'gh-pages'
-      clean_gh_pages: true
-
   jackal:
     name: Build with Jackal
     needs: update
