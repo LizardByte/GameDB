@@ -1,6 +1,7 @@
 # standard imports
 import argparse
 from datetime import timedelta
+import hashlib
 import pathlib
 import json
 import os
@@ -391,6 +392,155 @@ def _build_localized_buckets(full_dict: dict) -> dict:
     return buckets
 
 
+# IGDB external_game_source IDs (not display names). Epic is deliberately
+# excluded: its offer IDs are not the artifact/catalog-item IDs used by some
+# desktop library clients.
+STORE_INDEX_SOURCES = {1: ('steam', 2**32 - 1), 5: ('gog', 2**64 - 1)}
+STORE_INDEX_SHARDS = 256
+STORE_INDEX_ALGORITHM = 'uid-sha256-first-byte-hex'
+
+
+def _store_id_shard(uid: str) -> str:
+    """
+    Select a shard using the first byte of the SHA-256 digest.
+
+    Parameters
+    ----------
+    uid : str
+        Validated canonical decimal native store ID, encoded as ASCII.
+
+    Returns
+    -------
+    str
+        Two-digit lowercase hexadecimal shard name.
+    """
+    return f'{hashlib.sha256(uid.encode("ascii")).digest()[0]:02x}'
+
+
+def _game_external_links(game_id: object, game_data: object) -> list:
+    """
+    Return external links for a game with a consistent positive integer ID.
+
+    Parameters
+    ----------
+    game_id : object
+        Game ID used as the key in the games dictionary.
+    game_data : object
+        Corresponding game record.
+
+    Returns
+    -------
+    list
+        External links, or an empty list for an invalid record.
+    """
+    if type(game_id) is not int or not 0 < game_id < 2**64:
+        return []
+    if (not isinstance(game_data, dict) or type(game_data.get('id')) is not int
+            or game_data['id'] != game_id):
+        return []
+    links = game_data.get('external_games')
+    return links if isinstance(links, list) else []
+
+
+def _native_store_identity(link: object) -> tuple[str, str] | None:
+    """
+    Validate an external link's source and canonical numeric UID.
+
+    Parameters
+    ----------
+    link : object
+        An IGDB external game link.
+
+    Returns
+    -------
+    tuple[str, str] or None
+        Store name and native UID for a supported valid link, otherwise None.
+    """
+    if not isinstance(link, dict):
+        return None
+    source = link.get('external_game_source')
+    source_id = source.get('id') if isinstance(source, dict) else None
+    if type(source_id) is not int or source_id not in STORE_INDEX_SOURCES:
+        return None
+    store, maximum = STORE_INDEX_SOURCES[source_id]
+    uid = link.get('uid')
+    # ASCII is required because Python's Unicode \d also matches non-ASCII
+    # decimal digits, which must not enter the canonical UID or shard hash.
+    if not isinstance(uid, str) or not re.fullmatch(r'[1-9]\d{0,19}', uid, flags=re.ASCII):
+        return None
+    if int(uid) > maximum:
+        return None
+    return store, uid
+
+
+def _build_store_id_index(full_dict: dict) -> dict:
+    """
+    Reverse native store IDs from already fetched IGDB game records.
+
+    Keep every matching game ID, deduplicate repeated external links, and
+    validate native numeric IDs before indexing. No new network calls.
+
+    Parameters
+    ----------
+    full_dict : dict
+        Combined IGDB data keyed by endpoint name.
+
+    Returns
+    -------
+    dict
+        Store name to shard name to native ID and sorted candidate game IDs.
+    """
+    indexes = {store: {} for store, _ in STORE_INDEX_SOURCES.values()}
+    for game_id, game_data in full_dict['games'].items():
+        for link in _game_external_links(game_id, game_data):
+            identity = _native_store_identity(link)
+            if identity is None:
+                continue
+            store, uid = identity
+            shard = _store_id_shard(uid)
+            indexes[store].setdefault(shard, {}).setdefault(uid, set()).add(game_id)
+
+    return {
+        store: {
+            shard: {uid: sorted(ids) for uid, ids in sorted(entries.items(), key=lambda entry: int(entry[0]))}
+            for shard, entries in sorted(shards.items())
+        }
+        for store, shards in indexes.items()
+    }
+
+
+def _write_store_id_index(full_dict: dict):
+    """
+    Publish all fixed shards, including empty ones, and a schema manifest.
+
+    Parameters
+    ----------
+    full_dict : dict
+        Combined IGDB data keyed by endpoint name.
+    """
+    indexes = _build_store_id_index(full_dict)
+    index_dir = os.path.join(args.out_dir, 'store-index', 'v1')
+    for store, shards in indexes.items():
+        for i in range(STORE_INDEX_SHARDS):
+            shard = f'{i:02x}'
+            write_json_files(file_path=os.path.join(index_dir, store, shard), data=shards.get(shard, {}))
+
+    manifest = {
+        'schema_version': 1,
+        'shards_per_store': STORE_INDEX_SHARDS,
+        'shard_algorithm': STORE_INDEX_ALGORITHM,
+        'partial': args.test_mode,
+        'stores': {
+            store: {
+                'external_game_source_id': source_id,
+                'uid_count': sum(len(entries) for entries in indexes[store].values()),
+            }
+            for source_id, (store, _) in STORE_INDEX_SOURCES.items()
+        },
+    }
+    write_json_files(file_path=os.path.join(index_dir, 'manifest'), data=manifest)
+
+
 def _resolve_video_groups(all_videos: list, cache_file: str, group_size: int) -> list:
     """
     Resolve the list of video groups, using and updating the cache file.
@@ -655,6 +805,8 @@ def get_data():
         for bucket, bucket_data in region_buckets.items():
             file_path = os.path.join(args.out_dir, 'buckets', 'localized', region, bucket)
             write_json_files(file_path=file_path, data=bucket_data)
+
+    _write_store_id_index(full_dict)
 
     all_videos.sort()
     all_video_groups = _resolve_video_groups(

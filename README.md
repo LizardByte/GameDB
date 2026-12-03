@@ -45,6 +45,8 @@ The generated JSON files are published to the `gh-pages` branch and served at
 |-------------------|-------------------------------------------------------|------------------------------------------------------------------------------|
 | Buckets           | Game name search index, split by first two characters | `https://app.lizardbyte.dev/GameDB/buckets/<bucket>.json`                    |
 | Localized buckets | Optional regional game title search index             | `https://app.lizardbyte.dev/GameDB/buckets/localized/<region>/<bucket>.json` |
+| Store ID index    | Native Steam/GOG IDs to candidate game IDs            | `https://app.lizardbyte.dev/GameDB/store-index/v1/<store>/<shard>.json`      |
+| Store index info  | Version, shard algorithm and coverage counts          | `https://app.lizardbyte.dev/GameDB/store-index/v1/manifest.json`             |
 | Characters        | Individual character details and all characters       | `https://app.lizardbyte.dev/GameDB/characters/<id>.json`                     |
 | Collections       | Individual collection details and all collections     | `https://app.lizardbyte.dev/GameDB/collections/<id>.json`                    |
 | Franchises        | Individual franchise details and all franchises       | `https://app.lizardbyte.dev/GameDB/franchises/<id>.json`                     |
@@ -78,6 +80,34 @@ a title for that region appear in its buckets. To search both translated and ori
 region's bucket and the original bucket, then deduplicate results by game ID.
 
 The existing game `name`, bucket URLs, and original bucket contents remain available without selecting a region.
+
+### Optional native store ID index
+
+The reverse index uses the same IGDB external game links already returned for game records. It does not
+search storefronts or infer IDs by title.
+
+- Read `store-index/v1/manifest.json` first. Version 1 reports `schema_version: 1`,
+  `shards_per_store: 256`, and `shard_algorithm: "uid-sha256-first-byte-hex"`. Each entry in `stores`
+  identifies its `external_game_source_id` and `uid_count` (number of distinct indexed native IDs).
+  Use the index only when the schema and shard algorithm are supported, `partial` is false
+  (test-mode builds are partial), and the desired store has a nonzero `uid_count`.
+- Store names are `steam` (IGDB external game source 1, unsigned 32-bit app ID) and `gog` (source 5,
+  unsigned 64-bit product ID). IDs are positive decimal strings without leading zeroes.
+- Each store has 256 two-digit lowercase hexadecimal shards (`00` through `ff`). Hash the
+  canonical decimal ID string (ASCII) with SHA-256 and format the first digest byte as two lowercase
+  hexadecimal digits. Steam app ID 400 (Portal) belongs to shard `26`. This avoids the even-shard
+  skew that a plain modulo rule would cause for Steam app IDs that are multiples of 10.
+- Each shard maps native ID strings to **arrays** of game IDs, for example `{"400":[71]}`. A duplicate
+  store link can refer to more than one game record; ambiguity is preserved rather than overwritten.
+- All shards, including empty objects, are published. A missing key is not evidence of identity
+  absence in the storefront; IGDB external link coverage is incomplete. A missing manifest/shard
+  or temporarily unavailable service should trigger the caller's normal fallback, not a permanent
+  negative cache.
+- Recheck the native ID in every selected `games/<id>.json` row and handle conflicting candidates
+  explicitly. The index is a candidate locator, not a permission to merge metadata blindly.
+
+Epic is not indexed here because Epic offer IDs cannot be assumed to be the same as a library
+client's Legendary artifact or catalog item IDs.
 
 ## Development
 

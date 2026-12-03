@@ -347,11 +347,130 @@ def test_build_localized_buckets_skips_incomplete_or_unsafe_entries():
     assert udb._build_localized_buckets(full_dict) == {'jp': {'@': {1: {'name': '!!!'}}}}
 
 
+@pytest.mark.parametrize(('uid', 'shard'), [
+    ('1', '6b'),
+    ('10', '4a'),
+    ('20', 'f5'),
+    ('30', '62'),
+    ('40', 'd5'),
+    ('50', '1a'),
+    ('60', '39'),
+    ('70', 'ff'),
+    ('80', '48'),
+    ('90', '69'),
+    ('100', 'ad'),
+    ('400', '26'),
+    ('5560', '26'),
+    ('1207664643', '78'),
+    ('4294967295', 'f8'),
+    ('18446744073709551615', '2c'),
+])
+def test_store_id_shard_known_sha256_vectors(uid, shard):
+    assert udb._store_id_shard(uid) == shard
+
+
+def test_store_id_index_keeps_duplicates_and_ignores_untrusted_ids():
+    def link(source_id, uid):
+        return {'external_game_source': {'id': source_id}, 'uid': uid}
+
+    full_dict = {'games': {
+        71: {'id': 71, 'external_games': [
+            link(1, '400'), link(1, '400'), link(1, '656'), link(5, '1207664643'),
+            link(1, '0'), link(1, '0400'), link(1, '４００'), link(1, '../400'),
+            link(1, '4０0'), link(5, '4٠٠'),  # Unicode digits after an ASCII first digit are invalid too.
+            link(1, '4294967295'), link(5, '18446744073709551615'),
+            link(1, '4294967296'), link(5, '18446744073709551616'), link(26, '400'),
+            link(True, '400'), link('1', '400'), link(1, 400), link(1, '-1'),
+            link(1, '400 '), {'external_game_source': 1, 'uid': '400'}, None, {},
+        ]},
+        7: {'id': 7, 'external_games': [link(1, '400'), link(5, '1207664643')]},
+        99: {'id': 99, 'external_games': None},
+        0: {'id': 0, 'external_games': [link(1, '400')]},
+        1: {'id': True, 'external_games': [link(1, '400')]},
+        100: {'id': 101, 'external_games': [link(1, '400')]},
+        '71': {'id': 71, 'external_games': [link(1, '400')]},
+        102: None,
+        103: {'id': 103, 'external_games': {'id': 1}},
+    }}
+    index = udb._build_store_id_index(full_dict)
+    assert index == {
+        'steam': {
+            '26': {'400': [7, 71]},
+            'd6': {'656': [71]},
+            'f8': {'4294967295': [71]},
+        },
+        'gog': {
+            '78': {'1207664643': [7, 71]},
+            '2c': {'18446744073709551615': [71]},
+        },
+    }
+
+
+@pytest.mark.parametrize('test_mode', [False, True])
+def test_write_store_id_index_includes_manifest_empty_shards_and_collisions(tmp_path, monkeypatch, test_mode):
+    monkeypatch.setattr(udb, 'args', _make_args(tmp_path, test_mode=test_mode))
+    full_dict = {'games': {
+        71: {'id': 71, 'external_games': [
+            {'external_game_source': {'id': 1}, 'uid': '400'},
+            {'external_game_source': {'id': 1}, 'uid': '5560'},
+        ]},
+        7: {'id': 7, 'external_games': [{'external_game_source': {'id': 1}, 'uid': '400'}]},
+        99: {'id': 99, 'name': 'No native link'},
+    }}
+    udb._write_store_id_index(full_dict)
+    root = tmp_path / 'out' / 'store-index' / 'v1'
+    manifest = json.loads((root / 'manifest.json').read_text())
+    assert manifest == {
+        'schema_version': 1,
+        'shards_per_store': 256,
+        'shard_algorithm': 'uid-sha256-first-byte-hex',
+        'partial': test_mode,
+        'stores': {
+            'steam': {'external_game_source_id': 1, 'uid_count': 2},
+            'gog': {'external_game_source_id': 5, 'uid_count': 0},
+        },
+    }
+    assert len(list((root / 'steam').glob('*.json'))) == 256
+    assert len(list((root / 'gog').glob('*.json'))) == 256
+    # Two games claim UID 400, and UID 5560 shares its SHA-256 first byte.
+    assert json.loads((root / 'steam' / '26.json').read_text()) == {'400': [7, 71], '5560': [71]}
+    assert json.loads((root / 'steam' / '00.json').read_text()) == {}
+    assert json.loads((root / 'gog' / '26.json').read_text()) == {}
+
+
+def test_store_id_index_is_deterministic_and_replaces_stale_shards(tmp_path, monkeypatch):
+    monkeypatch.setattr(udb, 'args', _make_args(tmp_path))
+    links = [
+        {'external_game_source': {'id': 1}, 'uid': '5560'},
+        {'external_game_source': {'id': 1}, 'uid': '400'},
+        {'external_game_source': {'id': 1}, 'uid': '400'},
+    ]
+    games = {71: {'id': 71, 'external_games': links}, 7: {'id': 7, 'external_games': links[:1]}}
+    udb._write_store_id_index({'games': games})
+    root = tmp_path / 'out' / 'store-index' / 'v1'
+    shard = root / 'steam' / '26.json'
+    initial = {file.relative_to(root): file.read_bytes() for file in root.rglob('*.json')}
+    assert json.loads(initial[shard.relative_to(root)]) == {'400': [71], '5560': [7, 71]}
+
+    reversed_games = {
+        game_id: {**game, 'external_games': list(reversed(game['external_games']))}
+        for game_id, game in reversed(games.items())
+    }
+    udb._write_store_id_index({'games': reversed_games})
+    assert initial == {file.relative_to(root): file.read_bytes() for file in root.rglob('*.json')}
+
+    udb._write_store_id_index({'games': {}})
+    assert json.loads(shard.read_text()) == {}
+    manifest = json.loads((root / 'manifest.json').read_text())
+    assert manifest['stores']['steam']['uid_count'] == 0
+
+
 def test_get_data_writes_localized_buckets_without_changing_legacy_files(tmp_path, monkeypatch):
     monkeypatch.setattr(udb, 'args', _make_args(tmp_path))
     game = {
         'id': 1,
         'name': 'The Legend',
+        'external_games': [{'external_game_source': {'id': 1}, 'uid': '400'}],
         'cover': {'url': '//images.igdb.com/igdb/image/upload/t_thumb/original.jpg'},
         'game_localizations': [{
             'name': 'ゼルダの伝説',
@@ -366,6 +485,7 @@ def test_get_data_writes_localized_buckets_without_changing_legacy_files(tmp_pat
          patch('src.update_db._resolve_video_groups', return_value=[]):
         udb.get_data()
 
+    assert fetch.call_count == 1
     fields = fetch.call_args.kwargs['request_dict']['games']['fields']
     assert 'game_localizations.cover.url' in fields
     assert 'game_localizations.name' in fields
@@ -376,10 +496,12 @@ def test_get_data_writes_localized_buckets_without_changing_legacy_files(tmp_pat
     assert json.loads((output / 'buckets' / 'localized' / 'jp' / 'ゼル.json').read_text()) == {
         '1': {'name': 'ゼルダの伝説'},
     }
+    assert json.loads((output / 'store-index' / 'v1' / 'steam' / '26.json').read_text()) == {'400': [1]}
     written_game = json.loads((output / 'games' / '1.json').read_text())
     assert written_game['name'] == 'The Legend'
     assert written_game['cover'] == game['cover']
     assert written_game['game_localizations'] == game['game_localizations']
+    assert written_game['external_games'] == game['external_games']
 
 
 def test_resolve_video_groups_no_cache(tmp_path):
