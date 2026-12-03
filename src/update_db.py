@@ -417,6 +417,62 @@ def _store_id_shard(uid: str) -> str:
     return f'{hashlib.sha256(uid.encode("ascii")).digest()[0]:02x}'
 
 
+def _game_external_links(game_id: object, game_data: object) -> list:
+    """
+    Return external links for a game with a consistent positive integer ID.
+
+    Parameters
+    ----------
+    game_id : object
+        Game ID used as the key in the games dictionary.
+    game_data : object
+        Corresponding game record.
+
+    Returns
+    -------
+    list
+        External links, or an empty list for an invalid record.
+    """
+    if type(game_id) is not int or not 0 < game_id < 2**64:
+        return []
+    if (not isinstance(game_data, dict) or type(game_data.get('id')) is not int
+            or game_data['id'] != game_id):
+        return []
+    links = game_data.get('external_games')
+    return links if isinstance(links, list) else []
+
+
+def _native_store_identity(link: object) -> tuple[str, str] | None:
+    """
+    Validate an external link's source and canonical numeric UID.
+
+    Parameters
+    ----------
+    link : object
+        An IGDB external game link.
+
+    Returns
+    -------
+    tuple[str, str] or None
+        Store name and native UID for a supported valid link, otherwise None.
+    """
+    if not isinstance(link, dict):
+        return None
+    source = link.get('external_game_source')
+    source_id = source.get('id') if isinstance(source, dict) else None
+    if type(source_id) is not int or source_id not in STORE_INDEX_SOURCES:
+        return None
+    store, maximum = STORE_INDEX_SOURCES[source_id]
+    uid = link.get('uid')
+    # ASCII is required because Python's Unicode \d also matches non-ASCII
+    # decimal digits, which must not enter the canonical UID or shard hash.
+    if not isinstance(uid, str) or not re.fullmatch(r'[1-9]\d{0,19}', uid, flags=re.ASCII):
+        return None
+    if int(uid) > maximum:
+        return None
+    return store, uid
+
+
 def _build_store_id_index(full_dict: dict) -> dict:
     """
     Reverse native store IDs from already fetched IGDB game records.
@@ -436,29 +492,11 @@ def _build_store_id_index(full_dict: dict) -> dict:
     """
     indexes = {store: {} for store, _ in STORE_INDEX_SOURCES.values()}
     for game_id, game_data in full_dict['games'].items():
-        if type(game_id) is not int or not 0 < game_id < 2**64:
-            continue
-        if (not isinstance(game_data, dict) or type(game_data.get('id')) is not int
-                or game_data['id'] != game_id):
-            continue
-        links = game_data.get('external_games')
-        if not isinstance(links, list):
-            continue
-
-        for link in links:
-            if not isinstance(link, dict):
+        for link in _game_external_links(game_id, game_data):
+            identity = _native_store_identity(link)
+            if identity is None:
                 continue
-            source = link.get('external_game_source')
-            source_id = source.get('id') if isinstance(source, dict) else None
-            if type(source_id) is not int or source_id not in STORE_INDEX_SOURCES:
-                continue
-            store, maximum = STORE_INDEX_SOURCES[source_id]
-            uid = link.get('uid')
-            if not isinstance(uid, str) or not re.fullmatch(r'[1-9][0-9]{0,19}', uid):
-                continue
-            numeric_id = int(uid)
-            if numeric_id > maximum:
-                continue
+            store, uid = identity
             shard = _store_id_shard(uid)
             indexes[store].setdefault(shard, {}).setdefault(uid, set()).add(game_id)
 

@@ -377,6 +377,7 @@ def test_store_id_index_keeps_duplicates_and_ignores_untrusted_ids():
         71: {'id': 71, 'external_games': [
             link(1, '400'), link(1, '400'), link(1, '656'), link(5, '1207664643'),
             link(1, '0'), link(1, '0400'), link(1, '４００'), link(1, '../400'),
+            link(1, '4０0'), link(5, '4٠٠'),  # Unicode digits after an ASCII first digit are invalid too.
             link(1, '4294967295'), link(5, '18446744073709551615'),
             link(1, '4294967296'), link(5, '18446744073709551616'), link(26, '400'),
             link(True, '400'), link('1', '400'), link(1, 400), link(1, '-1'),
