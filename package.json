@@ -38,13 +38,13 @@
     }
   },
   "devDependencies": {
-    "@babel/core": "8.1.4",
-    "@babel/preset-env": "8.1.4",
+    "@babel/core": "8.1.7",
+    "@babel/preset-env": "8.1.5",
     "@eslint/js": "10.0.1",
     "@jest/globals": "30.5.2",
     "babel-jest": "30.5.2",
-    "eslint": "10.16.0",
-    "globals": "17.14.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "jest-junit": "17.0.0",
