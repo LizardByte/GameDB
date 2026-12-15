@@ -2,19 +2,16 @@
 title: GameDB
 layout: page
 full-width: true
-after-content:
-  - donate.html
-  - support.html
 
 # TODO: Add `cover-img` (supports multiple)
 
-ext-css:
-  - href: https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200
 ext-js:
   - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/levenshtein-distance.js"
   - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/ranking-sorter.js"
+css:
+  - https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200
 js:
-  - /GameDB/assets/js/item_loader.js
+  - /assets/js/item_loader.js
 ---
 
 <script>
@@ -24,7 +21,7 @@ globalThis.GAMEDB_CONFIG = {
 </script>
 
 <div class="container px-auto my-5">
-    <div class="col-lg-12 mx-auto" id="db-container" style="min-width: 335px">
+    <div class="col-lg-12 mx-auto" id="db-container">
 
         <!-- Search section-->
         <section class="py-5 offset-anchor" id="Search">

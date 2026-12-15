@@ -1,26 +1,15 @@
-<!-- Image Gallery Modal -->
-<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-fullscreen">
-    <div class="modal-content bg-dark">
-      <div class="modal-header border-0">
-        <h5 class="modal-title" id="imageModalLabel">Image Gallery</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body d-flex align-items-center justify-content-center position-relative p-0">
-        <button type="button" class="btn btn-light position-absolute start-0 ms-3 rounded-circle" id="modal-prev-btn" style="z-index: 1050; width: 50px; height: 50px;">
-          <span class="material-symbols-outlined">chevron_left</span>
-        </button>
-        <img id="modal-image" src="" alt="" class="img-fluid" style="max-height: 90vh; max-width: 100%;">
-        <button type="button" class="btn btn-light position-absolute end-0 me-3 rounded-circle" id="modal-next-btn" style="z-index: 1050; width: 50px; height: 50px;">
-          <span class="material-symbols-outlined">chevron_right</span>
-        </button>
-      </div>
-      <div class="modal-footer border-0 justify-content-center">
-        <span id="modal-counter">1 / 1</span>
-      </div>
-    </div>
+<dialog id="imageModal" aria-labelledby="imageModalLabel">
+  <header class="d-flex justify-content-between">
+    <h2 id="imageModalLabel">Image gallery</h2>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </header>
+  <div class="gallery-controls">
+    <button type="button" class="btn" id="modal-prev-btn" aria-label="Previous image">←</button>
+    <img id="modal-image" alt="Gallery image">
+    <button type="button" class="btn" id="modal-next-btn" aria-label="Next image">→</button>
   </div>
-</div>
+  <p id="modal-counter" class="text-center" aria-live="polite"></p>
+</dialog>
 
 <script>
 // Image modal functionality
@@ -56,7 +45,7 @@
 
     // Keyboard navigation
     document.addEventListener('keydown', function(e) {
-        if (modal.classList.contains('show')) {
+        if (modal.open) {
             if (e.key === 'ArrowLeft') showPrev();
             else if (e.key === 'ArrowRight') showNext();
         }
@@ -67,8 +56,7 @@
         currentImages = images;
         currentIndex = index;
         updateImage();
-        const bsModal = new bootstrap.Modal(modal);
-        bsModal.show();
+        modal.showModal();
     };
 })();
 </script>
