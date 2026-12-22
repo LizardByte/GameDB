@@ -60,13 +60,14 @@ describe('platform_detail.js', () => {
     });
 
     describe('renderPlatformLogo', () => {
-        test('renders logo when URL provided', () => {
+        test('uses the uncropped original for a platform logo', () => {
             renderPlatformLogo({
                 name: 'PlayStation 5',
-                platform_logo: { url: '//images.igdb.com/igdb/image/upload/t_logo_med_2x/ps5.jpg' },
+                platform_logo: { url: '//images.igdb.com/igdb/image/upload/t_thumb/ps5.jpg' },
             });
             const logo = document.getElementById('platform-logo');
             expect(logo.style.display).toBe('');
+            expect(logo.src).toBe('https://images.igdb.com/igdb/image/upload/t_original/ps5.jpg');
             expect(logo.alt).toBe('PlayStation 5');
         });
 

@@ -3,18 +3,6 @@
   --jackal-accent-soft: light-dark(#e1f0df, #203923);
 }
 
-#imageModal {
-  width: min(68rem, calc(100% - 2rem));
-  max-height: calc(100% - 2rem);
-  padding: 1rem;
-  border: 1px solid var(--jackal-border);
-  border-radius: .65rem;
-  background: var(--jackal-surface);
-  color: var(--jackal-ink);
-}
-#imageModal::backdrop { background: #000a; }
-#imageModal .gallery-controls { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-#modal-image { display: block; max-height: 65vh; margin-inline: auto; object-fit: contain; }
 .accordion-item { border-bottom: 1px solid var(--jackal-border); padding: .75rem; }
 .accordion-item summary { cursor: pointer; }
 
@@ -27,7 +15,7 @@
   padding: .75rem;
   object-fit: contain;
   border-radius: .5rem;
-  background: #fff;
+  background: var(--jackal-muted-surface);
 }
 #platforms-container .card-title { font-size: 1.2rem; margin: 1rem 0 .5rem; }
 #platforms-container .card-footer, #platforms-container .card-body { overflow-wrap: anywhere; }
@@ -53,7 +41,13 @@
 }
 .item-overview img { margin-inline: auto; border-radius: .8rem; }
 #game-cover { width: 100%; }
-#platform-logo { padding: 1rem; background: white; }
+#platform-logo {
+  width: 100%;
+  height: clamp(10rem, 18vw, 15rem);
+  padding: 1rem;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--jackal-surface), var(--jackal-ink) 38%);
+}
 #item-content dl {
   display: grid;
   grid-template-columns: minmax(7rem, 22%) minmax(0, 1fr);
@@ -67,7 +61,7 @@
 #item-content dd { margin: 0; overflow-wrap: anywhere; }
 #item-content dd a { display: inline-block; margin-inline-end: .65rem; }
 #item-content .badge { white-space: normal; }
-#platform-versions summary img { display: inline-block; vertical-align: middle; margin-inline: .6rem; }
+#platform-versions summary img { display: inline-block; padding: .2rem; background: var(--jackal-muted); border-radius: .25rem; vertical-align: middle; margin-inline: .6rem; }
 #item-content .row:has(.game-card), #search-container .row, #game-characters {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
   align-items: stretch;
@@ -90,8 +84,7 @@
 }
 :is(#item-content, #search-container) a.card .card-body { padding: .8rem; font-size: .9rem; line-height: 1.4; font-weight: 700; }
 #search-container h6 { font-size: inherit; margin: 0 0 .5rem; }
-#game-screenshots .btn { padding: 0; overflow: hidden; width: 100%; }
-#game-screenshots img, #game-videos iframe { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; }
+#game-videos iframe { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; }
 #game-videos .card { height: 100%; padding: .65rem; }
 #game-external { margin-bottom: 1rem; }
 @media (max-width: 44rem) {

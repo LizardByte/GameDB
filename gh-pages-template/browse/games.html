@@ -2,6 +2,8 @@
 layout: page
 full-width: true
 hide_title: true
+lightbox: true
+dynamic_cover: true
 css:
   - "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:\
       opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -26,9 +28,6 @@ globalThis.GAMEDB_CONFIG = {
 <div id="item-error" class="alert alert-danger d-none" role="alert"></div>
 
 <div id="item-content" class="d-none">
-
-  <!-- Banner Images (hidden, holds data attributes) -->
-  <div id="header-big-imgs" style="display:none;"></div>
 
   <div class="item-overview">
     <!-- Cover image -->
@@ -69,7 +68,7 @@ globalThis.GAMEDB_CONFIG = {
   <!-- Screenshots -->
   <div id="game-screenshots-section" class="d-none mb-5">
     <h3 class="mb-3">Screenshots</h3>
-    <div id="game-screenshots" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
+    <div id="game-screenshots" class="jackal-gallery" data-jackal-gallery="Screenshots"></div>
   </div>
 
   <!-- Videos -->
@@ -92,5 +91,3 @@ globalThis.GAMEDB_CONFIG = {
   </div>
 
 </div>
-
-{% include image_modal.html %}

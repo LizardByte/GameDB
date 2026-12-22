@@ -13,7 +13,6 @@ import {
 
 // Set up global dependencies needed by item_detail.js (which game_detail depends on)
 globalThis.GAMEDB_CONFIG = { base_path: '/GameDB' };
-globalThis.openImageModal = jest.fn();
 
 // Require item_detail first (game_detail depends on it)
 const itemDetail = require('../gh-pages-template/assets/js/item_detail.js');
@@ -43,16 +42,11 @@ const {
     renderExternalLinks,
     renderCharacters,
     setupGameBanner,
-    initGameBanner,
 } = require('../gh-pages-template/assets/js/game_detail.js');
 
 // Full DOM used by most tests
 const fullDom = `
-    <div id="header-big-imgs" data-num-img="0"></div>
-    <header class="header-section">
-        <div class="intro-header"></div>
-        <div class="page-heading"><h1></h1></div>
-    </header>
+    <div data-jackal-cover><div data-carousel-track></div></div>
     <div id="game-name"></div>
     <img id="game-cover" style="display:none;" alt="" src="" />
     <div id="game-cover-placeholder"></div>
@@ -329,8 +323,9 @@ describe('game_detail.js', () => {
     });
 
     describe('renderScreenshots', () => {
-        test('renders screenshot buttons that fire openImageModal on click', () => {
+        test('links accessible gallery thumbnails to full-size screenshots', () => {
             renderScreenshots({
+                name: 'Example Game',
                 screenshots: [
                     { url: '//images.igdb.com/t_thumb/ss1.jpg' },
                     { url: '//images.igdb.com/t_thumb/ss2.jpg' },
@@ -338,10 +333,11 @@ describe('game_detail.js', () => {
             });
             const section = document.getElementById('game-screenshots-section');
             expect(section.classList.contains('d-none')).toBe(false);
-            const buttons = document.querySelectorAll('#game-screenshots button');
-            expect(buttons).toHaveLength(2);
-            buttons[0].click();
-            expect(globalThis.openImageModal).toHaveBeenCalled();
+            const links = document.querySelectorAll('#game-screenshots > a');
+            expect(links).toHaveLength(2);
+            expect(links[0].href).toBe('https://images.igdb.com/t_screenshot_huge_2x/ss1.jpg');
+            expect(links[1].firstChild.src).toBe('https://images.igdb.com/t_screenshot_med_2x/ss2.jpg');
+            expect(links[1].firstChild.alt).toBe('Example Game screenshot 2');
         });
 
         test('skips when no screenshots', () => {
@@ -448,127 +444,31 @@ describe('game_detail.js', () => {
     });
 
     describe('setupGameBanner', () => {
-        test('sets up banner attributes when artworks present', () => {
-            renderGameBadges({}); // ensure intro-header is present
+        test('provides ordered full-width artwork and loads the first cover immediately', () => {
             setupGameBanner({
+                name: 'Example',
                 artworks: [
                     { url: '//images.igdb.com/t_thumb/art1.jpg' },
+                    {},
                     { url: '//images.igdb.com/t_thumb/art2.jpg' },
                 ],
             });
-            const bigImgs = document.getElementById('header-big-imgs');
-            expect(bigImgs.dataset.numImg).toBe('2');
-            expect(bigImgs.dataset.imgSrc1).toContain('art1');
+            const images = document.querySelectorAll('[data-carousel-track] img');
+            expect(images).toHaveLength(2);
+            expect(images[0].src).toBe('https://images.igdb.com/t_screenshot_huge_2x/art1.jpg');
+            expect(images[0].loading).toBe('eager');
+            expect(images[1].alt).toBe('Example artwork 2');
+            expect(images[1].loading).toBe('lazy');
         });
 
-        test('hides page heading when no artworks and heading exists', () => {
+        test('replaces the previous artwork and clears the track for games without covers', () => {
+            const track = document.querySelector('[data-carousel-track]');
+            const example = { name: 'Game', artworks: [{ url: '//images.igdb.com/t_thumb/art.jpg' }] };
+            setupGameBanner(example);
+            setupGameBanner(example);
+            expect(track.children).toHaveLength(1);
             setupGameBanner({});
-            const heading = document.querySelector('.page-heading');
-            expect(heading.style.display).toBe('none');
-        });
-
-        test('does nothing when no artworks and no .page-heading in DOM', () => {
-            const pageHeading = document.querySelector('.page-heading');
-            pageHeading.remove();
-            // Should not throw and should not affect any element
-            expect(() => setupGameBanner({})).not.toThrow();
-        });
-
-        test('calls initGameBanner when intro-header is present', () => {
-            document.querySelector('.intro-header').classList.add('big-img');
-            setupGameBanner({
-                artworks: [{ url: '//images.igdb.com/t_thumb/art.jpg' }],
-            });
-            const bigImgs = document.getElementById('header-big-imgs');
-            expect(bigImgs.dataset.numImg).toBe('1');
-        });
-
-        test('does not throw when artworks present but no intro-header.big-img', () => {
-            // Remove intro-header from DOM entirely
-            const introHeader = document.querySelector('.intro-header');
-            introHeader.remove();
-            expect(() => setupGameBanner({
-                artworks: [{ url: '//images.igdb.com/t_thumb/art.jpg' }],
-            })).not.toThrow();
-        });
-
-        test('skips pageHeading visibility when pageHeading absent (no .page-heading)', () => {
-            // Remove page-heading from DOM
-            const pageHeading = document.querySelector('.page-heading');
-            pageHeading.remove();
-            document.querySelector('.intro-header').classList.add('big-img');
-            expect(() => setupGameBanner({
-                artworks: [{ url: '//images.igdb.com/t_thumb/art.jpg' }],
-            })).not.toThrow();
-        });
-
-        test('skips adding img-desc when it already exists', () => {
-            const introHeader = document.querySelector('.intro-header');
-            const existingDesc = document.createElement('span');
-            existingDesc.className = 'img-desc';
-            introHeader.appendChild(existingDesc);
-            // Should not add a second img-desc
-            setupGameBanner({ artworks: [{ url: '//images.igdb.com/t_thumb/art.jpg' }] });
-            expect(document.querySelectorAll('.intro-header .img-desc')).toHaveLength(1);
-        });
-
-        test('does not throw when artworks present but no .page-heading anywhere', () => {
-            // Remove header.header-section entirely
-            const header = document.querySelector('header.header-section');
-            header.remove();
-            expect(() => setupGameBanner({ artworks: [{ url: '//img.igdb.com/t.jpg' }] })).not.toThrow();
-        });
-    });
-
-    describe('initGameBanner', () => {
-        test('returns early when numImgs is 0', () => {
-            document.getElementById('header-big-imgs').dataset.numImg = '0';
-            expect(() => initGameBanner()).not.toThrow();
-        });
-
-        test('sets initial image and cycles when multiple artworks', () => {
-            const bigImgs = document.getElementById('header-big-imgs');
-            bigImgs.dataset.numImg = '2';
-            bigImgs.dataset.imgSrc1 = 'https://example.com/art1.jpg';
-            bigImgs.dataset.imgSrc2 = 'https://example.com/art2.jpg';
-            bigImgs.dataset.imgDesc1 = 'null';
-            bigImgs.dataset.imgDesc2 = 'Artwork 2';
-
-            const introHeader = document.querySelector('.intro-header');
-            introHeader.classList.add('big-img');
-            const imgDesc = document.createElement('span');
-            imgDesc.className = 'img-desc';
-            introHeader.appendChild(imgDesc);
-
-            initGameBanner();
-            expect(introHeader.style.backgroundImage).toContain('art1');
-            // desc is "null" so imgDesc should be hidden
-            expect(imgDesc.style.display).toBe('none');
-
-            jest.advanceTimersByTime(7100);
-            expect(introHeader.style.backgroundImage).toBeDefined();
-            // second image has a real desc
-            expect(imgDesc.style.display).toBe('block');
-        });
-
-        test('returns early when no intro-header.big-img found', () => {
-            const bigImgs = document.getElementById('header-big-imgs');
-            bigImgs.dataset.numImg = '1';
-            bigImgs.dataset.imgSrc1 = 'https://example.com/art.jpg';
-            // intro-header does NOT have big-img class — should return early
-            expect(() => initGameBanner()).not.toThrow();
-        });
-
-        test('sets background image without crashing when no .img-desc inside intro-header', () => {
-            const bigImgs = document.getElementById('header-big-imgs');
-            bigImgs.dataset.numImg = '1';
-            bigImgs.dataset.imgSrc1 = 'https://example.com/art.jpg';
-            bigImgs.dataset.imgDesc1 = 'Some description';
-            const introHeader = document.querySelector('.intro-header');
-            introHeader.classList.add('big-img');
-            // Do NOT add .img-desc — covers the if(imgDesc) false branch
-            expect(() => initGameBanner()).not.toThrow();
-            expect(introHeader.style.backgroundImage).toContain('art.jpg');
+            expect(track.children).toHaveLength(0);
         });
     });
 
@@ -610,10 +510,8 @@ describe('game_detail.js', () => {
             expect(document.title).toContain('Game');
         });
 
-        test('renders game without header h1 (pageHeaderH1 is null)', () => {
-            // Remove .page-heading h1 from DOM
-            const h1 = document.querySelector('header.header-section .page-heading h1');
-            if (h1) h1.remove();
+        test('renders without a cover slot', () => {
+            document.querySelector('[data-jackal-cover]').remove();
             expect(() => renderGame({ name: 'No Header Game' })).not.toThrow();
             expect(document.getElementById('game-name').textContent).toBe('No Header Game');
         });

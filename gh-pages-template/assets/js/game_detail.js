@@ -8,42 +8,17 @@
  * Set up game banner/artworks in page header
  */
 function setupGameBanner(data) {
-    const pageHeading = document.querySelector("header.header-section .page-heading");
+    const track = document.querySelector("[data-jackal-cover] [data-carousel-track]");
+    if (!track) return;
 
-    if (data.artworks && data.artworks.length > 0) {
-        const bigImgsEl = document.getElementById("header-big-imgs");
-        const pageHeader = document.querySelector("header.header-section .intro-header");
-
-        if (pageHeader) {
-            // Set data attributes for each artwork
-            bigImgsEl.dataset.numImg = data.artworks.length;
-            data.artworks.forEach((artwork, index) => {
-                const imgNum = index + 1;
-                bigImgsEl.dataset[`imgSrc${imgNum}`] = igdbImageUrl(artwork.url, "t_screenshot_huge_2x");
-            });
-
-            // Add big-img class and img-desc span to existing header
-            pageHeader.classList.add("big-img");
-
-            // Add img-desc span if it doesn't exist
-            if (!pageHeader.querySelector(".img-desc")) {
-                const imgDesc = document.createElement("span");
-                imgDesc.className = "img-desc";
-                pageHeader.appendChild(imgDesc);
-            }
-
-            // Hide the .page-heading (but keep space) when there's a banner image
-            if (pageHeading) {
-                pageHeading.style.visibility = "hidden";
-            }
-
-            // Initialize the image display
-            initGameBanner();
-        }
-    } else if (pageHeading) {
-        // No banner image, completely hide the .page-heading
-        pageHeading.style.display = "none";
-    }
+    const images = (data.artworks || []).filter(art => art.url).map((art, index) => {
+        const image = document.createElement("img");
+        image.src = igdbImageUrl(art.url, "t_screenshot_huge_2x");
+        image.alt = `${data.name} artwork ${index + 1}`;
+        image.loading = index === 0 ? "eager" : "lazy";
+        return image;
+    });
+    track.replaceChildren(...images);
 }
 
 /**
@@ -239,15 +214,8 @@ function renderGame(data) {
     // Title
     document.title = (data.name || "Game") + " – GameDB";
 
-    // Set game name in both the page header and the content section
     const gameName = data.name || "Unknown Game";
     document.getElementById("game-name").textContent = gameName;
-
-    // Also set in page header if it exists
-    const pageHeaderH1 = document.querySelector("header.header-section .page-heading h1");
-    if (pageHeaderH1) {
-        pageHeaderH1.textContent = gameName;
-    }
 
     setupGameBanner(data);
     renderGameCover(data);
@@ -299,24 +267,15 @@ function renderScreenshots(data) {
         section.classList.remove("d-none");
         const container = document.getElementById("game-screenshots");
 
-        // Prepare full-size image URLs for modal
-        const fullSizeUrls = data.screenshots.map(ss => igdbImageUrl(ss.url, "t_screenshot_huge_2x"));
-
-        data.screenshots.forEach((ss, index) => {
-            const col = document.createElement("div");
-            col.className = "col";
-            const btn = document.createElement("button");
-            btn.className = "btn p-0 border-0 w-100";
-            btn.onclick = () => globalThis.openImageModal(fullSizeUrls, index);
+        data.screenshots.forEach((screenshot, index) => {
+            const link = document.createElement("a");
+            link.href = igdbImageUrl(screenshot.url, "t_screenshot_huge_2x");
             const img = document.createElement("img");
-            img.className = "img-fluid rounded shadow-sm w-100";
-            img.src = igdbImageUrl(ss.url, "t_screenshot_med_2x");
-            img.alt = "";
+            img.src = igdbImageUrl(screenshot.url, "t_screenshot_med_2x");
+            img.alt = `${data.name} screenshot ${index + 1}`;
             img.loading = "lazy";
-            img.style.cursor = "pointer";
-            btn.appendChild(img);
-            col.appendChild(btn);
-            container.appendChild(col);
+            link.appendChild(img);
+            container.appendChild(link);
         });
     }
 }
@@ -434,81 +393,6 @@ function renderCharacters(data) {
     }
 }
 
-/**
- * Initialize game banner with cycling images (mimics beautiful-jekyll-next behavior)
- */
-function initGameBanner() {
-    const bigImgsEl = document.getElementById("header-big-imgs");
-    const numImgs = Number.parseInt(bigImgsEl.dataset.numImg, 10);
-
-    if (!numImgs || numImgs === 0) return;
-
-    // Target the existing page header
-    const introHeader = document.querySelector("header.header-section .intro-header.big-img");
-    if (!introHeader) return;
-
-    // Set initial image
-    const getImgInfo = function(imgNum) {
-        const src = bigImgsEl.dataset[`imgSrc${imgNum}`];
-        const desc = bigImgsEl.dataset[`imgDesc${imgNum}`];
-        return { src, desc };
-    };
-
-    const setImg = function(src, desc) {
-        introHeader.style.backgroundImage = `url(${src})`;
-
-        const imgDesc = introHeader.querySelector(".img-desc");
-        if (imgDesc) {
-            if (desc && desc !== "null") {
-                imgDesc.textContent = desc;
-                imgDesc.style.display = "block";
-            } else {
-                imgDesc.style.display = "none";
-            }
-        }
-    };
-
-    // Set first image
-    const firstImg = getImgInfo(1);
-    setImg(firstImg.src, firstImg.desc);
-
-    // Cycle through images if multiple
-    if (numImgs > 1) {
-        let currentImgNum = 1;
-
-        const getNextImg = function() {
-            currentImgNum = (currentImgNum % numImgs) + 1;
-            const imgInfo = getImgInfo(currentImgNum);
-            const src = imgInfo.src;
-            const desc = imgInfo.desc;
-
-            // Prefetch next image
-            const prefetchImg = new Image();
-            prefetchImg.src = src;
-
-            setTimeout(function() {
-                const img = document.createElement("div");
-                img.className = "big-img-transition";
-                img.style.backgroundImage = `url(${src})`;
-                introHeader.prepend(img);
-
-                setTimeout(function() {
-                    img.style.opacity = "1";
-                }, 50);
-
-                // After fade-in completes, update main image and remove transition element
-                setTimeout(function() {
-                    setImg(src, desc);
-                    img.remove();
-                    getNextImg();
-                }, 1000);
-            }, 6000);
-        };
-
-        getNextImg();
-    }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
     loadItemDetail("games", renderGame);
 });
@@ -530,6 +414,5 @@ if (typeof module !== "undefined") {
         renderVideos,
         renderExternalLinks,
         renderCharacters,
-        initGameBanner,
     };
 }
