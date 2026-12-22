@@ -9,13 +9,25 @@
 #searchForm .input-group { margin-bottom: 0; }
 #platforms-container { align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 #platforms-container .card { height: 100%; }
-#platforms-container .card-img-top {
-  width: 100%;
+.platform-logo-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   height: 10rem;
   padding: .75rem;
+}
+.platform-logo-frame img {
+  max-height: 100%;
   object-fit: contain;
-  border-radius: .5rem;
-  background: var(--jackal-muted-surface);
+  border-radius: 0;
+}
+.platform-logo {
+  filter: url("#platform-logo-light");
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .platform-logo {
+  filter: url("#platform-logo-dark");
+  mix-blend-mode: screen;
 }
 #platforms-container .card-title { font-size: 1.2rem; margin: 1rem 0 .5rem; }
 #platforms-container .card-footer, #platforms-container .card-body { overflow-wrap: anywhere; }
@@ -41,12 +53,9 @@
 }
 .item-overview img { margin-inline: auto; border-radius: .8rem; }
 #game-cover { width: 100%; }
-#platform-logo {
-  width: 100%;
+.item-overview .platform-logo-frame {
   height: clamp(10rem, 18vw, 15rem);
   padding: 1rem;
-  object-fit: contain;
-  background: color-mix(in srgb, var(--jackal-surface), var(--jackal-ink) 38%);
 }
 #item-content dl {
   display: grid;
@@ -61,7 +70,7 @@
 #item-content dd { margin: 0; overflow-wrap: anywhere; }
 #item-content dd a { display: inline-block; margin-inline-end: .65rem; }
 #item-content .badge { white-space: normal; }
-#platform-versions summary img { display: inline-block; padding: .2rem; background: var(--jackal-muted); border-radius: .25rem; vertical-align: middle; margin-inline: .6rem; }
+#platform-versions summary img { display: inline-block; vertical-align: middle; margin-inline: .6rem; }
 #item-content .row:has(.game-card), #search-container .row, #game-characters {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
   align-items: stretch;
@@ -89,7 +98,7 @@
 #game-external { margin-bottom: 1rem; }
 @media (max-width: 44rem) {
   #item-content .item-overview { grid-template-columns: minmax(0, 1fr); }
-  .item-overview > .text-center img { max-width: min(60vw, 14rem); }
+  .item-overview > :is(.text-center, .platform-logo-frame) img { max-width: min(60vw, 14rem); }
   #item-content dl { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
   #item-content dd + dt { margin-top: .65rem; }
   #item-content .row:has(.game-card), #search-container .row, #game-characters {

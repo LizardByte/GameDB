@@ -3,8 +3,6 @@ title: GameDB
 layout: page
 full-width: true
 
-# TODO: Add `cover-img` (supports multiple)
-
 ext-js:
   - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/levenshtein-distance.js"
   - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/ranking-sorter.js"
@@ -21,6 +19,7 @@ globalThis.GAMEDB_CONFIG = {
 };
 </script>
 
+{% include platform-logo-filters.html %}
 <div class="container px-auto my-5">
     <div class="col-lg-12 mx-auto" id="db-container">
 

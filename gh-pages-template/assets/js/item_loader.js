@@ -178,19 +178,19 @@ function addMoreResultsNote(container, totalCount, shownCount) {
  */
 function createPlatformBanner(platform, basePath) {
     const banner = document.createElement("img");
-    banner.className = "card-img-top rounded-0";
-    banner.alt = "";
+    banner.className = "platform-logo";
+    banner.alt = platform.name;
+    banner.loading = "lazy";
 
     if (platform.screenscraper_id !== null && platform.screenscraper_region !== null) {
         banner.src = `https://screenscraper.fr/image.php?plateformid=${platform.screenscraper_id}&media=wheel&region=${platform.screenscraper_region}&num=&version=&maxwidth=600&maxheight=600`;
-        banner.classList.add("bg-dark", "bg-gradient", "p-4");
     } else {
         const logoUrl = platform.platform_logo?.url;
         if (logoUrl) {
-            banner.src = logoUrl.replace("t_thumb", "t_720p");
+            // IGDB flattens transparent pixels onto black when serving JPEGs.
+            banner.src = logoUrl.replace(/^\/\//, "https://").replace("t_thumb", "t_720p").replace(/\.jpg$/i, ".webp");
         } else {
             banner.src = `${basePath}/assets/img/no-logo.png`;
-            banner.classList.add("bg-dark", "bg-gradient", "p-4");
         }
     }
 
@@ -359,6 +359,7 @@ function createPlatformCardElement(platform, platform_region_flag_map, metadata_
     card.append(banner_div);
 
     const banner_link = document.createElement("a");
+    banner_link.className = "platform-logo-frame";
     banner_link.href = `${basePath}/browse/platforms/?id=${platform.id}`;
     banner_div.append(banner_link);
 

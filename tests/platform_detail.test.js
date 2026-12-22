@@ -67,7 +67,7 @@ describe('platform_detail.js', () => {
             });
             const logo = document.getElementById('platform-logo');
             expect(logo.style.display).toBe('');
-            expect(logo.src).toBe('https://images.igdb.com/igdb/image/upload/t_original/ps5.jpg');
+            expect(logo.src).toBe('https://images.igdb.com/igdb/image/upload/t_original/ps5.webp');
             expect(logo.alt).toBe('PlayStation 5');
         });
 
@@ -173,7 +173,9 @@ describe('platform_detail.js', () => {
                 name: 'Pro',
                 platform_logo: { url: '//images.igdb.com/igdb/image/upload/t_thumb/logo.jpg' },
             }, 0);
-            expect(item.querySelector('summary img')).not.toBeNull();
+            expect(item.querySelector('summary .platform-logo').src).toBe(
+                'https://images.igdb.com/igdb/image/upload/t_720p/logo.webp',
+            );
         });
     });
 

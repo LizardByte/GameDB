@@ -33,7 +33,7 @@ function renderPlatformLogo(data) {
     const logoEl = document.getElementById("platform-logo");
     const logoPlaceholder = document.getElementById("platform-logo-placeholder");
     const logoUrl = data.platform_logo?.url
-        ? igdbImageUrl(data.platform_logo.url, "t_original")
+        ? igdbImageUrl(data.platform_logo.url, "t_original").replace(/\.jpg$/i, ".webp")
         : null;
     if (logoUrl) {
         logoEl.src = logoUrl;
@@ -93,9 +93,9 @@ function createVersionAccordionItem(version, index) {
     // Add logo next to version name if available
     if (version.platform_logo?.url) {
         const vLogo = document.createElement("img");
-        vLogo.src = igdbImageUrl(version.platform_logo.url, "t_720p");
+        vLogo.src = igdbImageUrl(version.platform_logo.url, "t_720p").replace(/\.jpg$/i, ".webp");
         vLogo.alt = "";
-        vLogo.className = "me-2";
+        vLogo.className = "platform-logo";
         vLogo.style.height = "35px";
         vLogo.style.objectFit = "contain";
         label.prepend(vLogo);
