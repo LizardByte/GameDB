@@ -5,7 +5,7 @@
   </header>
   <div class="gallery-controls">
     <button type="button" class="btn" id="modal-prev-btn" aria-label="Previous image">←</button>
-    <img id="modal-image" alt="Gallery image">
+    <img id="modal-image" alt="">
     <button type="button" class="btn" id="modal-next-btn" aria-label="Next image">→</button>
   </div>
   <p id="modal-counter" class="text-center" aria-live="polite"></p>
@@ -25,6 +25,8 @@
 
     function updateImage() {
         if (currentImages.length === 0) return;
+        const name = document.querySelector('#item-content h1').textContent.trim();
+        modalImage.alt = `${name} screenshot ${currentIndex + 1}`;
         modalImage.src = currentImages[currentIndex];
         modalCounter.textContent = `${currentIndex + 1} / ${currentImages.length}`;
     }
