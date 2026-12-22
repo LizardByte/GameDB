@@ -1,8 +1,3 @@
-:root {
-  --jackal-accent: light-dark(#22632a, #91df92);
-  --jackal-accent-soft: light-dark(#e1f0df, #203923);
-}
-
 .accordion-item { border-bottom: 1px solid var(--jackal-border); padding: .75rem; }
 .accordion-item summary { cursor: pointer; }
 

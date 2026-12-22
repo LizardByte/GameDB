@@ -210,10 +210,28 @@ function renderMultiplayer(data, metaDl) {
     }
 }
 
+function updateGameMetadata(data) {
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical || !data.id) return;
+
+    const url = new URL(canonical.href);
+    url.searchParams.set("id", data.id);
+    canonical.href = url.href;
+    const setMeta = (key, value) => {
+        const selector = `meta[property="og:${key}"], meta[name="twitter:${key}"]`;
+        document.querySelectorAll(selector).forEach(meta => { meta.content = value; });
+    };
+    setMeta("url", url.href);
+    setMeta("title", document.title);
+    if (data.summary) setMeta("description", data.summary.slice(0, 250));
+    if (data.cover?.url) setMeta("image", igdbImageUrl(data.cover.url, "t_cover_big_2x"));
+}
+
 function renderGame(data) {
     // Title
     document.title = (data.name || "Game") + " – GameDB";
 
+    updateGameMetadata(data);
     const gameName = data.name || "Unknown Game";
     document.getElementById("game-name").textContent = gameName;
 
@@ -400,6 +418,7 @@ document.addEventListener("DOMContentLoaded", () => {
 /* istanbul ignore next */
 if (typeof module !== "undefined") {
     module.exports = {
+        updateGameMetadata,
         setupGameBanner,
         renderGameCover,
         renderGameBadges,

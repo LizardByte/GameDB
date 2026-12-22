@@ -41,6 +41,7 @@ const {
     renderVideos,
     renderExternalLinks,
     renderCharacters,
+    updateGameMetadata,
     setupGameBanner,
 } = require('../gh-pages-template/assets/js/game_detail.js');
 
@@ -470,6 +471,22 @@ describe('game_detail.js', () => {
             setupGameBanner({});
             expect(track.children).toHaveLength(0);
         });
+    });
+
+    test('game metadata retains the deployment path and identifies the loaded game', () => {
+        document.head.innerHTML = `<link rel="canonical" href="https://example.org/GameDB/browse/games/">
+            <meta property="og:url"><meta property="og:title"><meta name="twitter:title">
+            <meta property="og:description"><meta name="twitter:description">
+            <meta property="og:image"><meta name="twitter:image">`;
+        document.title = 'Example – GameDB';
+        updateGameMetadata({ id: 42 });
+        expect(document.querySelector('link').href).toBe('https://example.org/GameDB/browse/games/?id=42');
+        expect(document.querySelector('[property="og:url"]').content).toBe(document.querySelector('link').href);
+        expect(document.querySelector('[name="twitter:title"]').content).toBe(document.title);
+        updateGameMetadata({ id: 43, summary: 'Example summary', cover: { url: '//images.igdb.com/t_thumb/game.jpg' } });
+        expect(document.querySelector('[name="twitter:description"]').content).toBe('Example summary');
+        expect(document.querySelector('[property="og:image"]').content).toContain('game.jpg');
+        document.head.replaceChildren();
     });
 
     describe('renderGame', () => {

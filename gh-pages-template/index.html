@@ -1,7 +1,6 @@
 ---
 title: GameDB
-layout: page
-full-width: true
+layout: catalog
 
 ext-js:
   - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/levenshtein-distance.js"
@@ -34,7 +33,7 @@ globalThis.GAMEDB_CONFIG = {
                                 <input type="text" class="form-control rounded-0" placeholder="Search games by name..." id="search_term"
                                        onkeydown="if(event.key==='Enter'){event.preventDefault(); run_search()}">
                                 <button type="button" class="btn btn-warning rounded-0" onclick="run_search()">
-                                    <i class="fa-fw fas fa-search"></i> Search
+                                    Search
                                 </button>
                             </div>
                         </div>
