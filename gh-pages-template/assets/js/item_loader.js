@@ -218,8 +218,8 @@ function createPlatformCardBody(platform, basePath) {
     igdb_link.href = platform.url;
     igdb_link.target = "_blank";
     igdb_link.rel = "noopener";
-    igdb_link.className = "small text-muted text-decoration-none mb-2 d-inline-block";
-    igdb_link.textContent = "View on IGDB ↗";
+    igdb_link.className = "jackal-action small text-muted text-decoration-none mb-2 d-inline-block";
+    igdb_link.textContent = "View on IGDB";
     card_body.appendChild(igdb_link);
 
     if (platform.game_count !== undefined && platform.game_count > 0) {
