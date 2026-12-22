@@ -226,7 +226,6 @@ function renderGameCard(row, gameId, gameName, coverUrl) {
     } else {
         const placeholder = document.createElement("div");
         placeholder.className = "card-img-top bg-secondary d-flex align-items-center justify-content-center";
-        placeholder.style.height = "120px";
         const icon = document.createElement("span");
         icon.className = "material-symbols-outlined text-white";
         icon.textContent = "sports_esports";

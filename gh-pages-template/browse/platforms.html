@@ -1,11 +1,11 @@
 ---
 title: Platform
 layout: page
-full-width: false
+full-width: true
+hide_title: true
 css:
   - "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:\
       opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-  - /assets/css/hide-heading.css
 js:
   - /assets/js/item_detail.js
   - /assets/js/platform_detail.js
@@ -28,9 +28,9 @@ globalThis.GAMEDB_CONFIG = {
 
 <div id="item-content" class="d-none">
 
-  <div class="row gx-4 gy-4 mb-4">
+  <div class="item-overview">
     <!-- Logo -->
-    <div class="col-12 col-lg-3 col-md-4 text-center">
+    <div class="text-center">
       <img id="platform-logo" src="" alt="" class="img-fluid rounded shadow p-3 bg-dark w-100" style="max-width:240px; display:none;">
       <div id="platform-logo-placeholder" class="bg-secondary rounded" style="display:none;">
         <div class="d-flex align-items-center justify-content-center" style="min-height:200px;">
@@ -40,7 +40,7 @@ globalThis.GAMEDB_CONFIG = {
     </div>
 
     <!-- Core info -->
-    <div class="col-12 col-lg-9 col-md-8">
+    <div>
       <h1 id="platform-name" class="mb-2"><span class="visually-hidden">Platform name loading</span></h1>
       <div id="platform-badges" class="mb-3 d-flex flex-wrap gap-1"></div>
 

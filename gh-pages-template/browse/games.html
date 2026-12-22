@@ -1,7 +1,7 @@
 ---
 layout: page
-full-width: false
-cover-img: "https://via.placeholder.com/1920x400/333/333"
+full-width: true
+hide_title: true
 css:
   - "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:\
       opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -30,9 +30,9 @@ globalThis.GAMEDB_CONFIG = {
   <!-- Banner Images (hidden, holds data attributes) -->
   <div id="header-big-imgs" style="display:none;"></div>
 
-  <div class="row gx-4 gy-4 mb-4">
+  <div class="item-overview">
     <!-- Cover image -->
-    <div class="col-12 col-lg-3 col-md-4 text-center">
+    <div class="text-center">
       <img id="game-cover" src="" alt="" class="img-fluid rounded shadow w-100" style="display:none;">
       <div id="game-cover-placeholder" class="bg-secondary rounded" style="display:none;">
         <div class="d-flex align-items-center justify-content-center" style="min-height:300px;">
@@ -42,7 +42,7 @@ globalThis.GAMEDB_CONFIG = {
     </div>
 
     <!-- Core info -->
-    <div class="col-12 col-lg-9 col-md-8">
+    <div>
       <h1 id="game-name" class="mb-2"><span class="visually-hidden">Game name loading</span></h1>
       <div id="game-badges" class="mb-3 d-flex flex-wrap gap-1"></div>
 

@@ -55,10 +55,9 @@ function fetchGameData(id, gameName) {
 function createGameCard(id, game, allPlatforms = null) {
     const col = document.createElement("div")
     col.className = "col"
-    col.style.maxWidth = "180px"
 
     const card = document.createElement("a")
-    card.className = "card h-100 text-decoration-none shadow-sm border-0 rounded-0"
+    card.className = "card game-card h-100 text-decoration-none shadow-sm border-0 rounded-0"
     card.href = `${base_path}/browse/games/?id=${id}`
     col.appendChild(card)
 
