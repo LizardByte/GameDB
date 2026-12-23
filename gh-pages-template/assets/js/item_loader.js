@@ -527,14 +527,13 @@ if (typeof module === "undefined") {
  */
 function run_search() {
     const search_term = document.getElementById("search_term").value.trim()
-    const search_container = document.getElementById("search-container")
+    const results = document.getElementById("search-container")
+    results.replaceChildren()
+    if (!search_term) return
 
-    search_container.innerHTML = ""
-
-    if (!search_term) {
-        return
-    }
-
+    // Each request owns its output. Clearing or starting another search detaches stale callbacks.
+    const search_container = document.createElement("div")
+    results.appendChild(search_container)
 
     // Determine the bucket for the search term (same logic as Python backend)
     const bucket = search_term.replaceAll(/[^a-z0-9]/gi, '').slice(0, 2).toLowerCase() || '@'

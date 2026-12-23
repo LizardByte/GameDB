@@ -433,6 +433,17 @@ describe('item_loader.js', () => {
             expect(document.getElementById('search-container').innerHTML).toBe('');
         });
 
+        test('clearing an in-flight search keeps the results empty', async () => {
+            const input = document.getElementById('search_term');
+            globalThis.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+            input.value = 'halo';
+            run_search();
+            input.value = '';
+            run_search();
+            await flushPromises();
+            expect(document.getElementById('search-container').textContent).toBe('');
+        });
+
         test('shows loading, then renders results on success', async () => {
             document.getElementById('search_term').value = 'halo';
             globalThis.fetch = jest.fn()

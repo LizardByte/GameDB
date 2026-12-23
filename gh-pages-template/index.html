@@ -30,9 +30,9 @@ globalThis.GAMEDB_CONFIG = {
                         <div class="col-12 col-md-8 col-lg-6">
                             <label for="search_term" class="visually-hidden">Search games by name</label>
                             <div class="input-group">
-                                <input type="text" class="form-control rounded-0" placeholder="Search games by name..." id="search_term"
-                                       onkeydown="if(event.key==='Enter'){event.preventDefault(); run_search()}">
-                                <button type="button" class="btn btn-warning rounded-0" onclick="run_search()">
+                                <input type="search" class="form-control rounded-0" placeholder="Search games by name..."
+                                       id="search_term" oninput="if (!this.value) run_search()">
+                                <button type="submit" class="btn btn-warning rounded-0">
                                     Search
                                 </button>
                             </div>
