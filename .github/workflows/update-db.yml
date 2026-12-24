@@ -135,7 +135,9 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: needs.jackal.outputs.pages_artifact != ''
-    needs: [jackal, database]
+    needs:
+      - jackal
+      - database
     runs-on: ubuntu-latest
     permissions:
       pages: write
