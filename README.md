@@ -44,6 +44,7 @@ from that branch. GitHub Actions deploys the site and the same JSON directly to 
 
 | Endpoint          | Description                                           | URL                                                                          |
 |-------------------|-------------------------------------------------------|------------------------------------------------------------------------------|
+| Game titles       | Original titles keyed by game ID                      | `https://app.lizardbyte.dev/GameDB/game-titles.json`                         |
 | Buckets           | Game name search index, split by first two characters | `https://app.lizardbyte.dev/GameDB/buckets/<bucket>.json`                    |
 | Localized buckets | Optional regional game title search index             | `https://app.lizardbyte.dev/GameDB/buckets/localized/<region>/<bucket>.json` |
 | Store ID index    | Native Steam/GOG IDs to candidate game IDs            | `https://app.lizardbyte.dev/GameDB/store-index/v1/<store>/<shard>.json`      |
@@ -58,6 +59,11 @@ from that branch. GitHub Actions deploys the site and the same JSON directly to 
 
 `all.json` files (e.g. `characters/all.json`) contain a summary of every item in that category as a single
 dictionary keyed by ID.
+
+The site loads `game-titles.json` once per page in a web worker on the first search with at least two
+letters or numbers. It searches anywhere in the original title, ignoring case, spacing and punctuation.
+Exact matches appear first, followed by prefixes and other substrings. Only the 24 games on the current
+results page need detail requests.
 
 Buckets are used as a lightweight search index for game names. Each bucket file is named after the first two
 alphanumeric characters of the game name (lowercased), e.g. `ha.json` for games starting with "Ha" such as

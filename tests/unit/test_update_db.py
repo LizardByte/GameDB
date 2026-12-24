@@ -465,6 +465,23 @@ def test_store_id_index_is_deterministic_and_replaces_stale_shards(tmp_path, mon
     assert manifest['stores']['steam']['uid_count'] == 0
 
 
+def test_get_data_writes_all_titles_without_game_details(tmp_path, monkeypatch):
+    monkeypatch.setattr(udb, 'args', _make_args(tmp_path))
+    games = {
+        20326: {'id': 20326, 'name': 'Deliver Us the Moon'},
+        102584: {'id': 102584, 'name': 'Dying Light 2: Stay Human'},
+        42: {'id': 42, 'name': 'ゼルダの伝説'},
+        43: {'id': 43, 'name': 'ゼルダの伝説'},
+    }
+    with patch('src.update_db._fetch_all_endpoints', return_value={'games': games, 'platforms': {}}), \
+         patch('src.update_db._append_related_items'), \
+         patch('src.update_db._resolve_video_groups', return_value=[]):
+        udb.get_data()
+
+    titles = json.loads((tmp_path / 'out' / 'game-titles.json').read_text())
+    assert titles == {str(game_id): game['name'] for game_id, game in games.items()}
+
+
 def test_get_data_writes_localized_buckets_without_changing_legacy_files(tmp_path, monkeypatch):
     monkeypatch.setattr(udb, 'args', _make_args(tmp_path))
     game = {
@@ -492,6 +509,7 @@ def test_get_data_writes_localized_buckets_without_changing_legacy_files(tmp_pat
     assert 'game_localizations.region.identifier' in fields
 
     output = tmp_path / 'out'
+    assert json.loads((output / 'game-titles.json').read_text()) == {'1': 'The Legend'}
     assert json.loads((output / 'buckets' / 'th.json').read_text()) == {'1': {'name': 'The Legend'}}
     assert json.loads((output / 'buckets' / 'localized' / 'jp' / 'ゼル.json').read_text()) == {
         '1': {'name': 'ゼルダの伝説'},

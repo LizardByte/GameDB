@@ -27,7 +27,6 @@ const {
     fetchGameData,
     createGameCard,
     renderSearchResults,
-    addMoreResultsNote,
     createPlatformBanner,
     createPlatformCardBody,
     getPlatformVersion,
@@ -38,7 +37,6 @@ const {
     createPlatformCardElement,
     fetchJson,
     initializePlatformCards,
-    run_search,
 } = require('../gh-pages-template/assets/js/item_loader.js');
 
 describe('item_loader.js', () => {
@@ -168,21 +166,6 @@ describe('item_loader.js', () => {
                 null,
             );
             expect(row.children).toHaveLength(2);
-        });
-    });
-
-    describe('addMoreResultsNote', () => {
-        test('appends note when total exceeds shown', () => {
-            const container = document.createElement('div');
-            addMoreResultsNote(container, 100, 60);
-            expect(container.children).toHaveLength(1);
-            expect(container.textContent).toContain('60');
-        });
-
-        test('does nothing when total equals shown', () => {
-            const container = document.createElement('div');
-            addMoreResultsNote(container, 60, 60);
-            expect(container.children).toHaveLength(0);
         });
     });
 
@@ -420,169 +403,184 @@ describe('item_loader.js', () => {
     });
 
     describe('run_search', () => {
-        /**
-         * Wait for queued promise callbacks in fetch-driven rendering tests.
-         *
-         * @returns {Promise<void>} Resolves after the current macrotask.
-         */
-        const flushPromises = () => new Promise(r => setTimeout(r, 0));
+        const input = document.getElementById('search_term');
+        const container = document.getElementById('search-container');
+        const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
+        const response = data => ({ ok: true, json: async () => data });
+        let run_search;
+        let clearSearch;
+        let worker;
 
-        test('does nothing when search term is empty', () => {
-            document.getElementById('search_term').value = '  ';
-            run_search();
-            expect(document.getElementById('search-container').innerHTML).toBe('');
+        beforeEach(() => {
+            // Connect the actual worker and page handlers, with a fresh index for each test.
+            jest.isolateModules(() => {
+                require('../gh-pages-template/assets/js/search-worker.js');
+                ({ run_search, clearSearch } = require('../gh-pages-template/assets/js/item_loader.js'));
+            });
+            worker = { postMessage: data => globalThis.onmessage({ data }), terminate: jest.fn() };
+            globalThis.Worker = jest.fn().mockImplementation(() => worker);
+            jest.spyOn(globalThis, 'postMessage').mockImplementation(data => worker.onmessage({ data }));
+            globalThis.fetch = jest.fn();
         });
 
-        test('clearing an in-flight search keeps the results empty', async () => {
-            const input = document.getElementById('search_term');
-            globalThis.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+        afterEach(() => {
+            globalThis.onmessage = null;
+            delete globalThis.Worker;
+        });
+
+        function serveTitles(titles) {
+            globalThis.fetch.mockImplementation(async url => {
+                if (url === '../../game-titles.json') return response(titles);
+                if (url.endsWith('/platforms/all.json')) return response({});
+                return { ok: false };
+            });
+        }
+
+        async function search(term) {
+            input.value = term;
+            run_search();
+            await flushPromises();
+        }
+
+        test.each([
+            ['Light 2', '102584', 'Dying Light 2: Stay Human'],
+            ['Us the Moon', '20326', 'Deliver Us the Moon'],
+            ['LiGhT—2', '102584', 'Dying Light 2: Stay Human'],
+            ['ght2:STAY', '102584', 'Dying Light 2: Stay Human'],
+            ['ゼルダ', '17', 'ゲーム：ゼルダの伝説'],
+        ])('finds %s outside the query prefix bucket', async (term, id, title) => {
+            serveTitles({ [id]: title });
+            await search(term);
+            expect(globalThis.Worker).toHaveBeenCalledWith('/GameDB/assets/js/search-worker.js');
+            expect(container.querySelector('.card-title').textContent).toBe(title);
+            expect(container.querySelector('a').href).toContain(`/GameDB/browse/games/?id=${id}`);
+            expect(globalThis.fetch).toHaveBeenCalledTimes(3);
+            expect(globalThis.fetch).toHaveBeenLastCalledWith(`http://localhost/GameDB/games/${id}.json`);
+        });
+
+        test('empty, punctuation-only and short searches do not fetch the index', async () => {
+            await search('   ');
+            expect(container.textContent).toBe('');
+            await search('!!!');
+            expect(container.textContent).toContain('at least two');
+            await search('a.');
+            expect(container.textContent).toContain('at least two');
+            await search('𐐀');
+            expect(container.textContent).toContain('at least two');
+            expect(globalThis.fetch).not.toHaveBeenCalled();
+        });
+
+        test('loads the index once and ranks exact and prefix matches before substrings', async () => {
+            serveTitles({ 1: 'Super Halo', 2: 'Halo 2', 3: 'HALO' });
             input.value = 'halo';
             run_search();
-            input.value = '';
-            run_search();
+            expect(container.textContent).toContain('Searching');
             await flushPromises();
-            expect(document.getElementById('search-container').textContent).toBe('');
+            const names = Array.from(container.querySelectorAll('.card-title'), el => el.textContent);
+            expect(names).toEqual(['HALO', 'Halo 2', 'Super Halo']);
+            expect(container.querySelector('button')).toBeNull();
+            await search('missing');
+            expect(container.textContent).toContain('No games found');
+            expect(container.querySelector('.text-danger')).toBeNull();
+            expect(globalThis.fetch).toHaveBeenCalledTimes(5);
+            expect(globalThis.Worker).toHaveBeenCalledTimes(1);
         });
 
-        test('shows loading, then renders results on success', async () => {
-            document.getElementById('search_term').value = 'halo';
-            globalThis.fetch = jest.fn()
-                .mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve({
-                        '1': { name: 'Halo: CE' },
-                        '2': { name: 'Halo 2' },
-                    }),
-                })
-                .mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve({}), // platforms
-                })
-                .mockResolvedValue({
-                    ok: true,
-                    json: () => Promise.resolve({ name: 'Halo: CE', cover: null }),
-                });
-            run_search();
+        test('only requests details for the visible page and supports returning to page one', async () => {
+            serveTitles(Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, `Game ${i + 1}`])));
+            await search('game');
+            expect(container.textContent).toContain('Page 1 of 2');
+            expect(container.querySelectorAll('a')).toHaveLength(24);
+            expect(globalThis.fetch).toHaveBeenCalledTimes(26);
+            expect(globalThis.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/games/25.json'));
+            const [previous, next] = container.querySelectorAll('button');
+            expect(previous.disabled).toBe(true);
+            next.click();
             await flushPromises();
+            expect(container.textContent).toContain('Page 2 of 2');
+            expect(container.querySelectorAll('a')).toHaveLength(1);
+            expect(container.querySelector('.card-title').textContent).toBe('Game 25');
+            expect(container.querySelectorAll('button')[1].disabled).toBe(true);
+            expect(globalThis.fetch).toHaveBeenCalledTimes(28);
+            container.querySelector('button').click();
             await flushPromises();
-            await flushPromises();
-            const container = document.getElementById('search-container');
-            expect(container.textContent).toContain('Halo');
+            expect(container.textContent).toContain('Page 1 of 2');
         });
 
-        test('shows no results message when no matches', async () => {
-            document.getElementById('search_term').value = 'zzznomatch';
-            globalThis.fetch = jest.fn().mockResolvedValue({
-                ok: true,
-                json: () => Promise.resolve({ '1': { name: 'Unrelated' } }),
-            });
+        test('only the latest query uses the shared in-flight index', async () => {
+            serveTitles({ 1: 'Halo', 2: 'Mario' });
+            input.value = 'halo';
             run_search();
-            await flushPromises();
-            await flushPromises();
-            expect(document.getElementById('search-container').textContent).toContain('No games found');
-        });
-
-        test('shows error when bucket fetch fails', async () => {
-            document.getElementById('search_term').value = 'fail';
-            globalThis.fetch = jest.fn().mockResolvedValue({ ok: false });
-            run_search();
-            await flushPromises();
-            await flushPromises();
-            expect(document.getElementById('search-container').textContent).toContain('Search failed');
-        });
-
-        test('shows error when fetch rejects', async () => {
-            document.getElementById('search_term').value = 'crash';
-            globalThis.fetch = jest.fn().mockRejectedValue(new Error('Network down'));
-            run_search();
-            await flushPromises();
-            await flushPromises();
-            expect(document.getElementById('search-container').textContent).toContain('Search failed');
-        });
-
-        test('uses @ bucket when search term has no alphanumeric characters', async () => {
-            document.getElementById('search_term').value = '!!!';
-            globalThis.fetch = jest.fn().mockResolvedValue({
-                ok: true,
-                json: () => Promise.resolve({}),
-            });
-            run_search();
-            await flushPromises();
-            await flushPromises();
-            const fetchUrl = globalThis.fetch.mock.calls[0][0];
-            expect(fetchUrl).toContain('%40'); // @ URL-encoded
-        });
-
-        test('renders results even when platform fetch fails', async () => {
-            document.getElementById('search_term').value = 'mario';
-            globalThis.fetch = jest.fn()
-                .mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve({ '10': { name: 'Mario' } }),
-                })
-                .mockRejectedValueOnce(new Error('Platform fetch failed'))
-                .mockResolvedValue({
-                    ok: true,
-                    json: () => Promise.resolve({ name: 'Mario' }),
-                });
-            run_search();
-            await flushPromises();
-            await flushPromises();
-            await flushPromises();
-            const container = document.getElementById('search-container');
+            await search('mario');
             expect(container.textContent).toContain('Mario');
-        });
-
-        test('renders results even when platform JSON parsing fails', async () => {
-            document.getElementById('search_term').value = 'mario';
-            globalThis.fetch = jest.fn()
-                .mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve({ '10': { name: 'Mario' } }),
-                })
-                .mockResolvedValueOnce({
-                    json: () => Promise.reject(new Error('Invalid platform JSON')),
-                })
-                .mockResolvedValue({
-                    ok: true,
-                    json: () => Promise.resolve({ name: 'Mario', platforms: [6] }),
-                });
-
-            run_search();
-            await flushPromises();
-
-            const container = document.getElementById('search-container');
-            expect(container.querySelector('a').textContent).toContain('Mario');
-            expect(container.textContent).not.toContain('Search failed');
+            expect(container.textContent).not.toContain('Halo');
             expect(globalThis.fetch).toHaveBeenCalledTimes(3);
         });
 
-        test.each([true, false])('shows rendering errors with platform fetch success=%s', async platformsAvailable => {
-            document.getElementById('search_term').value = 'halo';
-            globalThis.fetch = jest.fn()
-                .mockResolvedValueOnce({
-                    ok: true,
-                    json: () => Promise.resolve({ '1': { name: 'Halo' } }),
-                });
-            if (platformsAvailable) {
-                globalThis.fetch.mockResolvedValueOnce({ json: () => Promise.resolve({}) });
-            } else {
-                globalThis.fetch.mockRejectedValueOnce(new Error('Platform fetch failed'));
+        test.each([0, 1, 2])('ignores results cleared during fetch %i', async stage => {
+            const pending = Promise.withResolvers();
+            const requests = [response({ 1: 'Halo' }), response({}), response({ name: 'Halo' })];
+            const deferred = requests[stage];
+            requests[stage] = pending.promise;
+            globalThis.fetch.mockImplementation(async () => requests.shift());
+            await search('halo');
+            clearSearch();
+            pending.resolve(deferred);
+            await flushPromises();
+            expect(container.textContent).toBe('');
+            expect(globalThis.fetch).toHaveBeenCalledTimes(stage + 1);
+        });
+
+        test('retries after missing, offline and unreadable indexes', async () => {
+            globalThis.fetch.mockResolvedValueOnce({ ok: false })
+                .mockRejectedValueOnce(new Error('Offline'))
+                .mockResolvedValueOnce({ ok: true, json: async () => { throw new Error('Invalid JSON'); } })
+                .mockResolvedValueOnce(response({}));
+            for (let i = 0; i < 3; i++) {
+                await search('halo');
+                expect(container.querySelector('.text-danger').textContent).toContain('try again');
             }
-            globalThis.fetch.mockResolvedValue({
-                ok: true,
-                json: () => Promise.resolve({ name: 'Halo' }),
-            });
+            await search('halo');
+            expect(container.textContent).toContain('No games found');
+        });
+
+        test('recovers from worker startup failures and keeps a cleared search empty', async () => {
+            globalThis.Worker.mockImplementationOnce(() => { throw new Error('Unavailable'); });
+            await search('halo');
+            expect(container.querySelector('.text-danger').textContent).toContain('Unable to start');
+            worker.postMessage = jest.fn();
+            await search('halo');
+            worker.onerror();
+            expect(worker.terminate).toHaveBeenCalled();
+            expect(container.textContent).toContain('Unable to start');
+            await search('halo');
+            clearSearch();
+            worker.onerror();
+            expect(container.textContent).toBe('');
+        });
+
+        test.each(['network', 'json'])('renders game data after platform %s failure', async failure => {
+            globalThis.fetch.mockResolvedValueOnce(response({ 10: 'Mario' }));
+            if (failure === 'network') globalThis.fetch.mockRejectedValueOnce(new Error('Offline'));
+            else globalThis.fetch.mockResolvedValueOnce({ json: async () => { throw new Error('Invalid JSON'); } });
+            globalThis.fetch.mockResolvedValueOnce(response({ name: 'Mario', platforms: [6] }));
+            await search('mario');
+            expect(container.querySelector('a').textContent).toContain('Mario');
+            expect(container.querySelector('.text-danger')).toBeNull();
+            expect(globalThis.fetch).toHaveBeenCalledTimes(3);
+        });
+
+        test.each([true, false])('shows rendering errors with platform fetch success=%s', async available => {
+            globalThis.fetch.mockResolvedValueOnce(response({ 1: 'Halo' }));
+            if (available) globalThis.fetch.mockResolvedValueOnce(response({}));
+            else globalThis.fetch.mockRejectedValueOnce(new Error('Offline'));
+            globalThis.fetch.mockResolvedValueOnce(response({ name: 'Halo' }));
             const createElement = document.createElement.bind(document);
             jest.spyOn(document, 'createElement').mockImplementation(tagName => {
                 if (tagName === 'a') throw new Error('Rendering failed');
                 return createElement(tagName);
             });
-
-            run_search();
-            await flushPromises();
-
-            const container = document.getElementById('search-container');
+            await search('halo');
             expect(container.querySelector('.text-danger').textContent).toBe('Search failed: Rendering failed');
             expect(globalThis.fetch).toHaveBeenCalledTimes(3);
         });

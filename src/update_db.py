@@ -794,6 +794,10 @@ def get_data():
 
     _add_platform_game_counts(full_dict=full_dict)
 
+    # Search by any part of a title without downloading every prefix bucket.
+    titles = {game_id: game['name'] for game_id, game in full_dict['games'].items()}
+    write_json_files(file_path=os.path.join(args.out_dir, 'game-titles'), data=titles)
+
     buckets, all_videos = _build_buckets_and_collect_videos(full_dict=full_dict)
 
     for bucket, bucket_data in buckets.items():
