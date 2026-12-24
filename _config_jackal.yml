@@ -4,6 +4,9 @@ url: https://app.lizardbyte.dev
 baseurl: /GameDB
 theme: jekyll-theme-jackal
 permalink: /:year-:month-:day-:title/
+include:
+  # Video IDs can begin with an underscore, which Jekyll normally skips.
+  - '_*.json'
 
 jackal:
   copyright: LizardByte
