@@ -407,6 +407,7 @@ describe('item_loader.js', () => {
         const container = document.getElementById('search-container');
         const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
         const response = data => ({ ok: true, json: async () => data });
+        const pagedTitles = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, `Game ${i + 1}`]));
         let run_search;
         let clearSearch;
         let worker;
@@ -487,7 +488,7 @@ describe('item_loader.js', () => {
         });
 
         test('only requests details for the visible page and supports returning to page one', async () => {
-            serveTitles(Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, `Game ${i + 1}`])));
+            serveTitles(pagedTitles);
             await search('game');
             expect(container.textContent).toContain('Page 1 of 2');
             expect(container.querySelectorAll('a')).toHaveLength(24);
@@ -505,6 +506,37 @@ describe('item_loader.js', () => {
             container.querySelector('button').click();
             await flushPromises();
             expect(container.textContent).toContain('Page 1 of 2');
+        });
+
+        test('keeps focus in the results when moving forward and back', async () => {
+            serveTitles(pagedTitles);
+            input.focus();
+            await search('game');
+            expect(document.activeElement).toBe(input);
+
+            for (const label of ['Next', 'Previous']) {
+                const button = Array.from(container.querySelectorAll('button')).find(el => el.textContent === label);
+                button.focus();
+                expect(document.activeElement).toBe(button);
+                button.click();
+                expect(document.activeElement).toBe(container);
+                await flushPromises();
+                expect(document.activeElement).toBe(container);
+                expect(container.tabIndex).toBe(-1);
+            }
+        });
+
+        test('allows the HTTP cache to serve platform data across pages and searches', async () => {
+            serveTitles(pagedTitles);
+            await search('game');
+            container.querySelector('button:enabled').click();
+            await flushPromises();
+            await search('game 25');
+
+            const cacheModes = globalThis.fetch.mock.calls
+                .filter(([url]) => url.endsWith('/platforms/all.json'))
+                .map(([, options]) => options?.cache ?? 'default');
+            expect(cacheModes).toEqual(['default', 'default', 'default']);
         });
 
         test('only the latest query uses the shared in-flight index', async () => {

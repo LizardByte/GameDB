@@ -534,7 +534,12 @@ function addPageControls(container, page, pages) {
         element.className = "btn btn-outline-secondary rounded-0";
         element.textContent = label;
         element.disabled = target < 0 || target >= pages;
-        element.addEventListener("click", () => run_search(target));
+        element.addEventListener("click", () => {
+            // Keep focus in the results before the current page's buttons are removed.
+            container.tabIndex = -1;
+            container.focus();
+            run_search(target);
+        });
         return element;
     };
     controls.append(button("Previous", page - 1), `Page ${page + 1} of ${pages}`, button("Next", page + 1));
@@ -552,7 +557,9 @@ async function showSearchPage(container, term, page, data) {
         return;
     }
 
-    const platforms = await fetchJson(`${base_url}/platforms/all.json`).catch(() => null);
+    const platforms = await fetch(`${base_url}/platforms/all.json`)
+        .then(response => response.json())
+        .catch(() => null);
     if (data.requestId !== currentRequest) return;
     const games = await Promise.all(data.games.map(({ id, name }) => fetchGameData(id, name)));
     if (data.requestId !== currentRequest) return;
