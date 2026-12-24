@@ -1,0 +1,102 @@
+.accordion-item { border-bottom: 1px solid var(--jackal-border); padding: .75rem; }
+.accordion-item summary { cursor: pointer; }
+
+#searchForm .input-group { margin-bottom: 0; }
+#platforms-container { align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+#platforms-container .card { height: 100%; }
+.platform-logo-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 10rem;
+  padding: .75rem;
+}
+.platform-logo-frame img {
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+.platform-logo {
+  filter: url("#platform-logo-light");
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .platform-logo {
+  filter: url("#platform-logo-dark");
+  mix-blend-mode: screen;
+}
+#platforms-container .card-title { font-size: 1.2rem; margin: 1rem 0 .5rem; }
+#platforms-container .card-footer, #platforms-container .card-body { overflow-wrap: anywhere; }
+#platforms-container .card-footer { font-size: .9rem; margin-top: .75rem; }
+#platforms-container .d-flex { align-items: start; margin-block: .35rem; }
+#platforms-container .card-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+#item-content { margin-block: clamp(2rem, 5vw, 4rem); }
+#item-content :is(h1, h3, h4, h5) { margin-block: 0 .8rem; }
+#item-content h1 { font-size: clamp(2rem, 4vw, 3.6rem); overflow-wrap: anywhere; }
+#item-content :is(h4, h5) { margin-top: 1.5rem; font-size: 1.15rem; }
+#item-content > [id$="-section"] { margin-top: 2.75rem; }
+#item-content .item-overview {
+  display: grid;
+  gap: clamp(1.25rem, 4vw, 3.5rem);
+  align-items: start;
+  grid-template-columns: minmax(12rem, 26%) minmax(0, 1fr);
+}
+.item-overview img { margin-inline: auto; border-radius: .8rem; }
+#game-cover { width: 100%; }
+.item-overview .platform-logo-frame {
+  height: clamp(10rem, 18vw, 15rem);
+  padding: 1rem;
+}
+#item-content dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 22%) minmax(0, 1fr);
+  gap: .65rem 1.25rem;
+  margin-block: 1.25rem;
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--jackal-border);
+  font-size: .95rem;
+}
+#item-content dt { color: var(--jackal-muted); font-weight: 700; }
+#item-content dd { margin: 0; overflow-wrap: anywhere; }
+#item-content dd a { display: inline-block; margin-inline-end: .65rem; }
+#item-content .badge { white-space: normal; }
+#platform-versions summary img { display: inline-block; vertical-align: middle; margin-inline: .6rem; }
+#item-content .row:has(.game-card), #search-container .row, #game-characters {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  align-items: stretch;
+}
+#item-content a.card, #search-container a.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  height: 100%;
+  text-decoration: none;
+  color: var(--jackal-ink);
+}
+#item-content a.card:hover, #search-container a.card:hover { border-color: var(--jackal-accent); }
+:is(#item-content, #search-container) a.card .card-img-top {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--jackal-muted-surface);
+}
+:is(#item-content, #search-container) a.card .card-body { padding: .8rem; font-size: .9rem; line-height: 1.4; font-weight: 700; }
+#search-container h6 { font-size: inherit; margin: 0 0 .5rem; }
+#game-videos iframe { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; }
+#game-videos .card { height: 100%; padding: .65rem; }
+#game-external { margin-bottom: 1rem; }
+@media (max-width: 44rem) {
+  #item-content .item-overview { grid-template-columns: minmax(0, 1fr); }
+  .item-overview > :is(.text-center, .platform-logo-frame) img { max-width: min(60vw, 14rem); }
+  #item-content dl { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  #item-content dd + dt { margin-top: .65rem; }
+  #item-content .row:has(.game-card), #search-container .row, #game-characters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

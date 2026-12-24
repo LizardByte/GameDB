@@ -61,7 +61,8 @@ jobs:
 
       - name: Prepare Artifacts  # uploading artifacts will fail if not zipped due to very large quantity of files
         shell: bash
-        run: 7z a build.zip ./gh-pages/* ./gh-pages-template/*
+        working-directory: gh-pages
+        run: 7z a ../build.zip .
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -72,17 +73,81 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  call-jekyll-build:
+  jackal:
+    name: Build with Jackal
     needs: update
+    uses: LizardByte/jackal/.github/workflows/jekyll-build.yml@master
     permissions:
       contents: read
-    uses: LizardByte/LizardByte.github.io/.github/workflows/jekyll-build.yml@master
-    secrets:
-      GH_BOT_EMAIL: ${{ secrets.GH_BOT_EMAIL }}
-      GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
     with:
-      gh_bot_name: ${{ vars.GH_BOT_NAME }}
-      site_artifact: 'update'
-      extract_archive: 'build.zip'
-      target_branch: 'gh-pages'
-      clean_gh_pages: true
+      source_dir: gh-pages-template
+      config_files: profile:lizardbyte-community,_config_jackal.yml
+      site_artifact: update
+      extract_archive: build.zip
+      upload_pages: true
+
+  database:
+    name: Save generated database
+    if: needs.jackal.outputs.pages_artifact != ''
+    needs: jackal
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download generated data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: update
+          path: ${{ runner.temp }}/export
+
+      - name: Update the database branch
+        shell: bash
+        run: |
+          data="$RUNNER_TEMP/export/data"
+          unzip -q "$RUNNER_TEMP/export/build.zip" -d "$data"
+
+          # Stage a complete data snapshot without checking out the previous export or the website.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/database.index"
+          test -s "$data/platforms/6.json"
+          test -s "$data/stats.json"
+          test -d "$data/games"
+          jq -e '.partial == false' "$data/store-index/v1/manifest.json" >/dev/null
+          git --work-tree="$data" add -f -- .
+          tree=$(git write-tree)
+          parent=()
+          snapshot=$(git ls-remote origin refs/heads/database)
+          if [[ -n "$snapshot" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/database
+            if [[ "$tree" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then
+              exit 0
+            fi
+            parent=(-p FETCH_HEAD)
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "chore: refresh generated database from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/database"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: needs.jackal.outputs.pages_artifact != ''
+    needs:
+      - jackal
+      - database
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+        with:
+          artifact_name: ${{ needs.jackal.outputs.pages_artifact }}

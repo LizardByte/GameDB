@@ -191,21 +191,26 @@ describe('item_loader.js', () => {
             const banner = createPlatformBanner({ screenscraper_id: 123, screenscraper_region: 'us', id: 1 }, '/test');
             expect(banner.src).toContain('screenscraper.fr');
             expect(banner.src).toContain('123');
+            expect(banner.className).toBe('platform-logo');
         });
 
-        test('creates banner with IGDB logo (t_thumb replaced)', () => {
+        test('requests a transparent IGDB logo and names the link', () => {
             const banner = createPlatformBanner({
+                name: 'Xbox Series X|S',
                 screenscraper_id: null,
                 screenscraper_region: null,
                 platform_logo: { url: '//images.igdb.com/igdb/image/upload/t_thumb/logo.jpg' },
                 id: 1,
             }, '/test');
-            expect(banner.src).toContain('t_720p');
+            expect(banner.src).toBe('https://images.igdb.com/igdb/image/upload/t_720p/logo.webp');
+            expect(banner.alt).toBe('Xbox Series X|S');
+            expect(banner.loading).toBe('lazy');
         });
 
         test('creates placeholder when no images', () => {
             const banner = createPlatformBanner({ screenscraper_id: null, screenscraper_region: null, id: 1 }, '/test');
             expect(banner.src).toContain('no-logo.png');
+            expect(banner.className).toBe('platform-logo');
         });
     });
 
@@ -426,6 +431,17 @@ describe('item_loader.js', () => {
             document.getElementById('search_term').value = '  ';
             run_search();
             expect(document.getElementById('search-container').innerHTML).toBe('');
+        });
+
+        test('clearing an in-flight search keeps the results empty', async () => {
+            const input = document.getElementById('search_term');
+            globalThis.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+            input.value = 'halo';
+            run_search();
+            input.value = '';
+            run_search();
+            await flushPromises();
+            expect(document.getElementById('search-container').textContent).toBe('');
         });
 
         test('shows loading, then renders results on success', async () => {

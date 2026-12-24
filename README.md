@@ -38,7 +38,8 @@ The data is intended to be consumed by [LizardByte](https://app.lizardbyte.dev) 
 ## Data
 
 The database is updated automatically on a schedule via the [update-db](.github/workflows/update-db.yml) workflow.
-The generated JSON files are published to the `gh-pages` branch and served at
+Production builds store the generated JSON on the `database` branch. PresetDB reads the PC game records
+from that branch. GitHub Actions deploys the site and the same JSON directly to GitHub Pages at
 `https://app.lizardbyte.dev/GameDB/`.
 
 | Endpoint          | Description                                           | URL                                                                          |

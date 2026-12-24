@@ -1,0 +1,28 @@
+---
+title: GameDB
+url: https://app.lizardbyte.dev
+baseurl: /GameDB
+theme: jekyll-theme-jackal
+permalink: /:year-:month-:day-:title/
+include:
+  # Video IDs can begin with an underscore, which Jekyll normally skips.
+  - '_*.json'
+
+jackal:
+  copyright: LizardByte
+  styles:
+    - /assets/jackal/components.css
+    - /assets/css/jackal-site.css
+  product:
+    palette: forest
+    logo: https://raw.githubusercontent.com/LizardByte/.github/master/branding/logos/logo.svg
+    container: wide
+  nav:
+    - label: LizardByte
+      url: https://app.lizardbyte.dev/
+    - label: Blog
+      url: https://app.lizardbyte.dev/blog/
+    - label: Support
+      url: https://app.lizardbyte.dev/support/
+    - label: GitHub
+      url: https://github.com/LizardByte/GameDB

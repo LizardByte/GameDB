@@ -33,7 +33,7 @@ function renderPlatformLogo(data) {
     const logoEl = document.getElementById("platform-logo");
     const logoPlaceholder = document.getElementById("platform-logo-placeholder");
     const logoUrl = data.platform_logo?.url
-        ? igdbImageUrl(data.platform_logo.url, "t_logo_med_2x")
+        ? igdbImageUrl(data.platform_logo.url, "t_original").replace(/\.jpg$/i, ".webp")
         : null;
     if (logoUrl) {
         logoEl.src = logoUrl;
@@ -83,50 +83,28 @@ function renderPlatformMetadata(data) {
  * Create accordion item for a platform version
  */
 function createVersionAccordionItem(version, index) {
-    const itemId = `version-accordion-${index}`;
-    const headingId = `version-heading-${index}`;
+    const item = document.createElement("details");
+    item.className = "accordion-item";
+    item.open = index === 0;
 
-    const item = document.createElement("div");
-    item.className = "accordion-item rounded-0";
-
-    // Header
-    const header = document.createElement("h2");
-    header.className = "accordion-header";
-    header.id = headingId;
-    item.appendChild(header);
-
-    const button = document.createElement("button");
-    button.className = "accordion-button" + (index > 0 ? " collapsed" : "");
-    button.type = "button";
-    button.dataset.bsToggle = "collapse";
-    button.dataset.bsTarget = `#${itemId}`;
-    button.setAttribute("aria-expanded", index === 0 ? "true" : "false");
-    button.setAttribute("aria-controls", itemId);
-    button.textContent = version.name || `Version ${index + 1}`;
+    const label = document.createElement("summary");
+    label.textContent = version.name || `Version ${index + 1}`;
 
     // Add logo next to version name if available
     if (version.platform_logo?.url) {
         const vLogo = document.createElement("img");
-        vLogo.src = igdbImageUrl(version.platform_logo.url, "t_thumb");
+        vLogo.src = igdbImageUrl(version.platform_logo.url, "t_720p").replace(/\.jpg$/i, ".webp");
         vLogo.alt = "";
-        vLogo.className = "me-2";
+        vLogo.className = "platform-logo";
         vLogo.style.height = "35px";
         vLogo.style.objectFit = "contain";
-        button.prepend(vLogo);
+        label.prepend(vLogo);
     }
 
-    header.appendChild(button);
-
-    // Collapse body
-    const collapseDiv = document.createElement("div");
-    collapseDiv.id = itemId;
-    collapseDiv.className = "accordion-collapse collapse" + (index === 0 ? " show" : "");
-    collapseDiv.setAttribute("aria-labelledby", headingId);
-    item.appendChild(collapseDiv);
-
+    item.appendChild(label);
     const body = document.createElement("div");
     body.className = "accordion-body";
-    collapseDiv.appendChild(body);
+    item.appendChild(body);
 
     populateVersionBody(body, version);
 

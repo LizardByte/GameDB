@@ -55,10 +55,9 @@ function fetchGameData(id, gameName) {
 function createGameCard(id, game, allPlatforms = null) {
     const col = document.createElement("div")
     col.className = "col"
-    col.style.maxWidth = "180px"
 
     const card = document.createElement("a")
-    card.className = "card h-100 text-decoration-none shadow-sm border-0 rounded-0"
+    card.className = "card game-card h-100 text-decoration-none shadow-sm border-0 rounded-0"
     card.href = `${base_path}/browse/games/?id=${id}`
     col.appendChild(card)
 
@@ -179,19 +178,19 @@ function addMoreResultsNote(container, totalCount, shownCount) {
  */
 function createPlatformBanner(platform, basePath) {
     const banner = document.createElement("img");
-    banner.className = "card-img-top rounded-0";
-    banner.alt = "";
+    banner.className = "platform-logo";
+    banner.alt = platform.name;
+    banner.loading = "lazy";
 
     if (platform.screenscraper_id !== null && platform.screenscraper_region !== null) {
         banner.src = `https://screenscraper.fr/image.php?plateformid=${platform.screenscraper_id}&media=wheel&region=${platform.screenscraper_region}&num=&version=&maxwidth=600&maxheight=600`;
-        banner.classList.add("bg-dark", "bg-gradient", "p-4");
     } else {
         const logoUrl = platform.platform_logo?.url;
         if (logoUrl) {
-            banner.src = logoUrl.replace("t_thumb", "t_720p");
+            // IGDB flattens transparent pixels onto black when serving JPEGs.
+            banner.src = logoUrl.replace(/^\/\//, "https://").replace("t_thumb", "t_720p").replace(/\.jpg$/i, ".webp");
         } else {
             banner.src = `${basePath}/assets/img/no-logo.png`;
-            banner.classList.add("bg-dark", "bg-gradient", "p-4");
         }
     }
 
@@ -219,8 +218,8 @@ function createPlatformCardBody(platform, basePath) {
     igdb_link.href = platform.url;
     igdb_link.target = "_blank";
     igdb_link.rel = "noopener";
-    igdb_link.className = "small text-muted text-decoration-none mb-2 d-inline-block";
-    igdb_link.textContent = "View on IGDB ↗";
+    igdb_link.className = "jackal-action small text-muted text-decoration-none mb-2 d-inline-block";
+    igdb_link.textContent = "View on IGDB";
     card_body.appendChild(igdb_link);
 
     if (platform.game_count !== undefined && platform.game_count > 0) {
@@ -360,6 +359,7 @@ function createPlatformCardElement(platform, platform_region_flag_map, metadata_
     card.append(banner_div);
 
     const banner_link = document.createElement("a");
+    banner_link.className = "platform-logo-frame";
     banner_link.href = `${basePath}/browse/platforms/?id=${platform.id}`;
     banner_div.append(banner_link);
 
@@ -527,14 +527,13 @@ if (typeof module === "undefined") {
  */
 function run_search() {
     const search_term = document.getElementById("search_term").value.trim()
-    const search_container = document.getElementById("search-container")
+    const results = document.getElementById("search-container")
+    results.replaceChildren()
+    if (!search_term) return
 
-    search_container.innerHTML = ""
-
-    if (!search_term) {
-        return
-    }
-
+    // Each request owns its output. Clearing or starting another search detaches stale callbacks.
+    const search_container = document.createElement("div")
+    results.appendChild(search_container)
 
     // Determine the bucket for the search term (same logic as Python backend)
     const bucket = search_term.replaceAll(/[^a-z0-9]/gi, '').slice(0, 2).toLowerCase() || '@'

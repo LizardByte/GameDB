@@ -1,21 +1,14 @@
 ---
 title: GameDB
-layout: page
-full-width: true
-after-content:
-  - donate.html
-  - support.html
+layout: catalog
 
-# TODO: Add `cover-img` (supports multiple)
-
-ext-css:
-  - href: "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:\
+styles:
+  - "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:\
       opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-ext-js:
-  - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/levenshtein-distance.js"
-  - href: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/ranking-sorter.js"
-js:
-  - /GameDB/assets/js/item_loader.js
+scripts:
+  - src: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/levenshtein-distance.js"
+  - src: "https://cdn.jsdelivr.net/npm/@lizardbyte/shared-web@2026.1107.31840/dist/ranking-sorter.js"
+  - /assets/js/item_loader.js
 ---
 
 <script>
@@ -24,8 +17,9 @@ globalThis.GAMEDB_CONFIG = {
 };
 </script>
 
+{% include platform-logo-filters.html %}
 <div class="container px-auto my-5">
-    <div class="col-lg-12 mx-auto" id="db-container" style="min-width: 335px">
+    <div class="col-lg-12 mx-auto" id="db-container">
 
         <!-- Search section-->
         <section class="py-5 offset-anchor" id="Search">
@@ -35,10 +29,10 @@ globalThis.GAMEDB_CONFIG = {
                         <div class="col-12 col-md-8 col-lg-6">
                             <label for="search_term" class="visually-hidden">Search games by name</label>
                             <div class="input-group">
-                                <input type="text" class="form-control rounded-0" placeholder="Search games by name..." id="search_term"
-                                       onkeydown="if(event.key==='Enter'){event.preventDefault(); run_search()}">
-                                <button type="button" class="btn btn-warning rounded-0" onclick="run_search()">
-                                    <i class="fa-fw fas fa-search"></i> Search
+                                <input type="search" class="form-control rounded-0" placeholder="Search games by name..."
+                                       id="search_term" oninput="if (!this.value) run_search()">
+                                <button type="submit" class="btn btn-warning rounded-0">
+                                    Search
                                 </button>
                             </div>
                         </div>
