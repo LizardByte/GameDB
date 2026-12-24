@@ -30,7 +30,7 @@ globalThis.GAMEDB_CONFIG = {
                             <label for="search_term" class="visually-hidden">Search games by name</label>
                             <div class="input-group">
                                 <input type="search" class="form-control rounded-0" placeholder="Search games by name..."
-                                       id="search_term" oninput="if (!this.value) run_search()">
+                                       id="search_term" oninput="clearSearch()">
                                 <button type="submit" class="btn btn-warning rounded-0">
                                     Search
                                 </button>
@@ -39,7 +39,7 @@ globalThis.GAMEDB_CONFIG = {
                     </div>
                 </form>
             </div>
-            <div id="search-container"></div>
+            <div id="search-container" aria-live="polite"></div>
         </section>
 
         <!-- Platforms section-->

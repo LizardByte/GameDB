@@ -162,18 +162,6 @@ function renderSearchResults(results, row, allPlatforms) {
 }
 
 /**
- * Add "showing X of Y" note if there are more results
- */
-function addMoreResultsNote(container, totalCount, shownCount) {
-    if (totalCount > shownCount) {
-        const moreNote = document.createElement("p")
-        moreNote.className = "text-muted mt-3 small"
-        moreNote.textContent = `Showing first ${shownCount} of ${totalCount} results. Try a more specific search term.`
-        container.appendChild(moreNote)
-    }
-}
-
-/**
  * Create banner image element for platform card
  */
 function createPlatformBanner(platform, basePath) {
@@ -521,85 +509,100 @@ if (typeof module === "undefined") {
     });
 }
 
-/**
- * Search for games by name across all buckets.
- * Results link to game detail pages.
- */
-function run_search() {
-    const search_term = document.getElementById("search_term").value.trim()
-    const results = document.getElementById("search-container")
-    results.replaceChildren()
-    if (!search_term) return
+let searchWorker;
+let currentRequest = 0;
 
-    // Each request owns its output. Clearing or starting another search detaches stale callbacks.
-    const search_container = document.createElement("div")
-    results.appendChild(search_container)
+/** Invalidate pending worker, platform and game responses when the input changes. */
+function clearSearch() {
+    currentRequest++;
+    document.getElementById("search-container").replaceChildren();
+}
 
-    // Determine the bucket for the search term (same logic as Python backend)
-    const bucket = search_term.replaceAll(/[^a-z0-9]/gi, '').slice(0, 2).toLowerCase() || '@'
-    const bucket_url = `${base_url}/buckets/${encodeURIComponent(bucket)}.json`
+function showSearchMessage(container, message, failed = false) {
+    const status = document.createElement("p");
+    status.className = failed ? "text-danger" : "text-muted";
+    status.textContent = message;
+    container.replaceChildren(status);
+}
 
-    const loading = document.createElement("p")
-    loading.className = "text-muted"
-    loading.textContent = "Searching…"
-    search_container.appendChild(loading)
+function addPageControls(container, page, pages) {
+    const controls = document.createElement("div");
+    controls.className = "d-flex justify-content-center align-items-center gap-3 my-3";
+    const button = (label, target) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "btn btn-outline-secondary rounded-0";
+        element.textContent = label;
+        element.disabled = target < 0 || target >= pages;
+        element.addEventListener("click", () => {
+            // Keep focus in the results before the current page's buttons are removed.
+            container.tabIndex = -1;
+            container.focus();
+            run_search(target);
+        });
+        return element;
+    };
+    controls.append(button("Previous", page - 1), `Page ${page + 1} of ${pages}`, button("Next", page + 1));
+    container.appendChild(controls);
+}
 
-    fetch(bucket_url)
-        .then(r => {
-            if (!r.ok) throw new Error(`Bucket not found`)
-            return r.json()
-        })
-        .then(async bucket_data => {
-            loading.remove()
+/** Render one page, checking ownership again after each batch of requests. */
+async function showSearchPage(container, term, page, data) {
+    if (data.error) {
+        showSearchMessage(container, data.error, true);
+        return;
+    }
+    if (!data.total) {
+        showSearchMessage(container, data.message ?? `No games found matching "${term}".`);
+        return;
+    }
 
-            // Filter results by name (case-insensitive)
-            const term_lower = search_term.toLowerCase()
-            const matches = Object.entries(bucket_data).filter(([, game]) =>
-                game.name.toLowerCase().includes(term_lower)
-            )
+    const platforms = await fetch(`${base_url}/platforms/all.json`)
+        .then(response => response.json())
+        .catch(() => null);
+    if (data.requestId !== currentRequest) return;
+    const games = await Promise.all(data.games.map(({ id, name }) => fetchGameData(id, name)));
+    if (data.requestId !== currentRequest) return;
 
-            if (matches.length === 0) {
-                const noResults = document.createElement("p")
-                noResults.className = "text-muted"
-                noResults.textContent = `No games found matching "${search_term}".`
-                search_container.appendChild(noResults)
-                return
-            }
+    const heading = document.createElement("h5");
+    heading.className = "mb-3";
+    heading.textContent = `Search Results for "${term}" (${data.total} found)`;
+    const row = document.createElement("div");
+    row.className = "row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3";
+    renderSearchResults(games, row, platforms);
+    container.replaceChildren(heading, row);
+    if (data.pages > 1) addPageControls(container, page, data.pages);
+}
 
-            const resultsHeading = document.createElement("h5")
-            resultsHeading.className = "mb-3"
-            resultsHeading.textContent = `Search Results for "${search_term}" (${matches.length} found)`
-            search_container.appendChild(resultsHeading)
+/** Search the title index and fetch details only for the requested page. */
+function run_search(page = 0) {
+    clearSearch();
+    const term = document.getElementById("search_term").value.trim();
+    if (!term) return;
 
-            const row = document.createElement("div")
-            row.className = "row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3"
-            search_container.appendChild(row)
-
-            // Fetch platform names to display
-            let allPlatforms
-            try {
-                const response = await fetch(`${base_url}/platforms/all.json`)
-                allPlatforms = await response.json()
-            } catch {
-                // Fallback if platforms can't be loaded - still fetch game data
-                allPlatforms = null
-            }
-
-            // Fetch full game data for each match
-            const gamePromises = matches.slice(0, 60).map(([id, _game]) =>
-                fetchGameData(id, _game.name)
-            )
-            const results = await Promise.all(gamePromises)
-            renderSearchResults(results, row, allPlatforms)
-            addMoreResultsNote(search_container, matches.length, 60)
-        })
-        .catch(err => {
-            loading.remove()
-            const errEl = document.createElement("p")
-            errEl.className = "text-danger"
-            errEl.textContent = `Search failed: ${err.message}`
-            search_container.appendChild(errEl)
-        })
+    const container = document.getElementById("search-container");
+    const requestId = currentRequest;
+    const fail = message => {
+        if (requestId === currentRequest) showSearchMessage(container, message, true);
+    };
+    showSearchMessage(container, "Searching…");
+    try {
+        searchWorker ??= new Worker(`${base_path}/assets/js/search-worker.js`);
+        searchWorker.onerror = () => {
+            searchWorker.terminate();
+            searchWorker = undefined;
+            fail("Unable to start game search.");
+        };
+        searchWorker.onmessage = ({ data }) => {
+            if (data.requestId !== currentRequest) return;
+            showSearchPage(container, term, page, data).catch(error => {
+                fail(`Search failed: ${error.message}`);
+            });
+        };
+        searchWorker.postMessage({ requestId, term, page });
+    } catch {
+        fail("Unable to start game search.");
+    }
 }
 
 /* istanbul ignore next */
@@ -609,7 +612,7 @@ if (typeof module !== "undefined") {
         fetchGameData,
         createGameCard,
         renderSearchResults,
-        addMoreResultsNote,
+        clearSearch,
         createPlatformBanner,
         createPlatformCardBody,
         getPlatformVersion,
