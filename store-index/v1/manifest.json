@@ -1,1 +1,1 @@
-{"schema_version": 1, "shards_per_store": 256, "shard_algorithm": "uid-sha256-first-byte-hex", "partial": false, "stores": {"steam": {"external_game_source_id": 1, "uid_count": 185460}, "gog": {"external_game_source_id": 5, "uid_count": 10027}}}
+{"schema_version": 1, "shards_per_store": 256, "shard_algorithm": "uid-sha256-first-byte-hex", "partial": false, "stores": {"steam": {"external_game_source_id": 1, "uid_count": 185535}, "gog": {"external_game_source_id": 5, "uid_count": 10028}}}
