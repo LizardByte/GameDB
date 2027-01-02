@@ -1,1 +1,1 @@
-{"id": 436666, "genres": [{"id": 32, "name": "Indie"}], "name": "Stars Within", "slug": "stars-within", "url": "https://www.igdb.com/games/stars-within"}
+{"id": 436666, "external_games": [{"id": 3273999, "name": "Stars Within", "uid": "2033585650", "url": "https://www.twitch.tv/directory/game/Stars%20Within", "external_game_source": {"id": 14, "name": "Twitch"}}], "genres": [{"id": 32, "name": "Indie"}], "name": "Stars Within", "slug": "stars-within", "url": "https://www.igdb.com/games/stars-within"}

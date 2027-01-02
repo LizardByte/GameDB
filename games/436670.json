@@ -1,1 +1,1 @@
-{"id": 436670, "genres": [{"id": 32, "name": "Indie"}], "name": "Hearthvale", "slug": "hearthvale", "url": "https://www.igdb.com/games/hearthvale"}
+{"id": 436670, "external_games": [{"id": 3274003, "name": "Hearthvale", "uid": "1737502299", "url": "https://www.twitch.tv/directory/game/Hearthvale", "external_game_source": {"id": 14, "name": "Twitch"}}], "genres": [{"id": 32, "name": "Indie"}], "name": "Hearthvale", "slug": "hearthvale", "url": "https://www.igdb.com/games/hearthvale"}
